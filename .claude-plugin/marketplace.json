@@ -7,9 +7,9 @@
     {
       "name": "pstack",
       "source": "./pstack",
-      "version": "0.15.46-personal.1",
-      "description": "Personal Cursor pstack with T3 and TW integration."
+      "version": "0.15.46-personal.2",
+      "description": "Personal Cursor pstack with T3 model routing and flexible delegates."
     }
   ],
-  "description": "Personal Cursor pstack skills with integrated TW roles and T3 runtime support."
+  "description": "Personal Cursor pstack skills with T3 model routing and upstream roles."
 }

@@ -4,7 +4,7 @@ description: "Spawn N parallel candidates at the same task, pick a base, graft t
 disable-model-invocation: true
 ---
 
-Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its role split, model selection, and T3 execution rules govern this file.
+Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its T3 model routing and delegation rules govern this file.
 
 # Arena
 
@@ -16,18 +16,18 @@ Every candidate gets the same prompt, so the prompt is the contract.
 
 1. State the artifact each candidate is producing.
 2. Derive the rubric, 3-6 concrete gradeable criteria for what success looks like on *this* task. It is the picker's tool in Phase D. Candidates only see the task.
-3. Pick inspect-only GPT general design perspectives from `arena runners` in the shared model sheet. Route UI visual design perspectives through `ui design` under the execution policy. Confirm live targets at the coordinator budget. A design child returns a design and rationale; it never implements or creates children. For code candidates, the main coordinator approves separate implementation specifications and dispatches them to execution workers. A missing required independent perspective blocks its gate.
-4. Give each candidate its own output location (a git worktree where possible, otherwise `/tmp/arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill.
+3. Pick the runners from the `arena runners` line in the shared model sheet, by default the ordered heterogeneous pool Claude Opus 5-5 medium `fastMode=false`, GPT 6.1 Sol medium, and Gemini 4 Neon medium. Confirm explicit catalog targets at dispatch time. Actual task permissions decide whether a runner edits, runs, or only reports. Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each delegate's reasoning level per the Subagents section of the **poteto-mode** skill, capped at xhigh except the explicit Luna max fallback.
+4. Give each candidate its own output location (a T3-prepared separate checkout where possible, otherwise `/tmp/arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill.
 
 ## Phase B: Fan out
 
-Dispatch design perspectives asynchronously with T3 `delegate_task`, `role: "design"`, and explicit catalog targets. Give each the task, grounding, output location, and a no-execution/no-children instruction. The main coordinator collects the designs and dispatches approved implementations to execution workers with disjoint ownership. T3 prepares any required separate worktree. End the turn on the returned completion instruction.
+Spawn all N runners with T3 `delegate_task` in async mode, each with the task, the path to the shared grounding, its own output path, and instructions to produce the artifact and a short rationale naming the alternatives it considered and what it rejected. Every kickoff starts with `Read <path>/worker.md before anything else.` End the turn on the returned completion instruction.
 
 If a candidate produces no output, proceed with N-1 and note the dropout.
 
 ## Phase C: Cross-judge
 
-After the candidates complete, choose an inspect-only GPT judge from `arena cross-judge pool` in a separate task from the main coordinator. A different model family is not required. It reads the rubric and candidate artifacts and returns scores and a recommendation. It neither edits nor runs commands. Runtime questions become requests to the main coordinator for worker execution. A missing required independent judge blocks its gate.
+After all Phase B candidates complete, spawn one readonly judge from the `arena cross-judge pool` line in the shared model sheet, in a separate task. The judge reads the rubric and candidate artifacts and scores each by path label with a recommendation. Prefer a judge from a different vendor than the parent when the parent model is known; otherwise use the first pool entry and say the vendor check did not run. It returns scores only; runtime questions become requests to the main coordinator for delegated execution. While you read in Phase D, the judge scores.
 
 ## Phase D: Pick a base
 

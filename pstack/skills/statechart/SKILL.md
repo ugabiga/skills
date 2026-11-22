@@ -4,7 +4,7 @@ description: "Check a TLA+ model of a system that moves between states, such as 
 disable-model-invocation: true
 ---
 
-Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its role split, model selection, and T3 execution rules govern this file.
+Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its T3 model routing and delegation rules govern this file.
 
 # Statechart
 

@@ -180,4 +180,31 @@ describe("session-start hook", () => {
       );
     }
   });
+
+  it("emits flexible roles with user models, not strict TW restrictions", () => {
+    for (const phrase of [
+      "Delegates may implement, investigate, design, validate, review",
+      "Claude Opus 5-5 effort=medium fastMode=false",
+      "Muse Spark 1.3 variant=xhigh",
+      "Luna max",
+      "heterogeneous",
+      "Terra",
+      "Hydrogen",
+      "DeepSeek",
+    ]) {
+      assert.match(CONTEXT, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `hook guidance must mention ${phrase}`);
+    }
+    for (const stale of [
+      "inspect only",
+      "inspect-only",
+      "never create children",
+      "never start agents",
+      "GPT 6.1 Sol medium",
+      "Antigravity Gemini High first",
+      "highest supported reasoning",
+      "small coordinator budget never lowers",
+    ]) {
+      assert.doesNotMatch(CONTEXT, new RegExp(stale.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `hook guidance must not retain ${stale}`);
+    }
+  });
 });

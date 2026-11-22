@@ -4,7 +4,7 @@ description: Mine the active transcript for durable learnings and route each to 
 disable-model-invocation: true
 ---
 
-Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its role split, model selection, and T3 execution rules govern this file.
+Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its T3 model routing and delegation rules govern this file.
 
 # Reflect
 
@@ -14,7 +14,7 @@ Read the whole transcript. Look for corrections the user gave, commands and quir
 
 Keep a finding only if it will still hold in six months, would change what a future agent does, and routes to a skill the session used. Read that skill first and drop what it already says clearly. Drop one-offs and details that drift, such as SHAs, versions and counts. A skill that should have fired gets its description tuned. What a lint, script or check could enforce goes to the backlog, not into prose.
 
-Before fanning out, find this conversation's transcript in the `agent-transcripts/` directory the system prompt names. Do not glob across `~/.cursor/projects/*/`. That crosses workspace boundaries and reads private chats from unrelated projects.
+Before fanning out, find this conversation's transcript in the `agent-transcripts/` directory the system prompt names. Do not glob across unrelated project directories. That crosses workspace boundaries and reads private chats from unrelated projects.
 
 ```bash
 ls -t <agent-transcripts>/*.jsonl <agent-transcripts>/*/*.jsonl <agent-transcripts>/*/subagents/*.jsonl 2>/dev/null | head -10
@@ -24,21 +24,21 @@ That covers the legacy flat (`<id>.jsonl`), current nested (`<id>/<id>.jsonl`), 
 
 ## 2. Spawn three reviewers in parallel
 
-Dispatch three inspect-only Claude or GPT review perspectives through T3 `delegate_task`, with explicit model-sheet targets and `role: "review"`. They return findings and citations, make no edits, execute no tests, and create no children.
+Dispatch three review perspectives through T3 `delegate_task` with explicit model-sheet targets and `role: "review"`. They return findings and citations per their scope. Every kickoff starts with `Read <path>/worker.md before anything else.` Actual task permissions decide whether a reviewer reads only or also runs checks.
 
-Read reviewer and synthesizer roles from the shared model sheet. Confirm Claude or GPT targets and coordinator options in the catalog. A missing required independent perspective remains blocked. Runtime evidence is commissioned by the main coordinator from an execution worker.
+Read reviewer and synthesizer roles from the shared model sheet. Confirm targets and options in the catalog. A missing required independent perspective remains blocked. Runtime evidence the reviewer cannot gather becomes an execution request to the main coordinator.
 
 | Lens | Role line | Default `model` | Prompt template |
 |---|---|---|---|
-| Judgment | `reflect judgment, divergent, synthesizer` | `codex/gpt-6.1-sol reasoningEffort=medium` | `references/judgment-reviewer.md` |
-| Tooling | `reflect tooling` | `codex/gpt-6.1-sol reasoningEffort=medium` | `references/tooling-reviewer.md` |
-| Divergent | `reflect judgment, divergent, synthesizer` | `codex/gpt-6.1-sol reasoningEffort=medium` | `references/divergent-reviewer.md` |
+| Judgment | `reflect judgment, divergent, synthesizer` | `claudeAgent/claude-opus-5-5 effort=medium fastMode=false` | `references/judgment-reviewer.md` |
+| Tooling | `reflect tooling` | `claudeAgent/claude-opus-5-5 effort=medium fastMode=false` | `references/tooling-reviewer.md` |
+| Divergent | `reflect judgment, divergent, synthesizer` | `claudeAgent/claude-opus-5-5 effort=medium fastMode=false` | `references/divergent-reviewer.md` |
 
 Pass each template verbatim, substituting the transcript path or digest where marked. Reviewers return findings in the `delegate_task` response body.
 
 ## 3. Synthesize
 
-Use one inspect-only Claude or GPT synthesis child through `delegate_task`, with the `reflect judgment, divergent, synthesizer` role. It checks citations by reading evidence and returns Accepted, Rejected, and Backlog items. It does not edit, execute tests, or create children.
+Use one synthesis delegate through T3 with the `reflect judgment, divergent, synthesizer` role. It checks citations by reading evidence and returns Accepted, Rejected, and Backlog items.
 
 ## 4. Structural enforcement check
 
@@ -55,7 +55,7 @@ Never edit a skill under `plugins/cache/`. Before approval, show its destination
 Follow each approved row's Routing exactly:
 
 - Trivial existing-skill edit (a one-line bullet, a tightened sentence, a stale fact corrected): the parent does it directly.
-- Substantive existing-skill edit (a new section, a new pattern table, more than ~10 lines): hand to the available `skill-creator` or `create-skill` authoring skill skill and run its draft / test / iterate loop.
+- Substantive existing-skill edit (a new section, a new pattern table, more than ~10 lines): hand to the available `skill-creator` or `create-skill` authoring skill and run its draft / test / iterate loop.
 - `tune description: <skill path>` (the skill exists but didn't trigger when it should have): hand to `create-skill` and run its description-optimization loop.
 - `new skill via create-skill: <kebab-name>`: hand creation to `create-skill`. Do not invent the shape ad hoc.
 

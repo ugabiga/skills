@@ -9,9 +9,9 @@
 - `personal/upstream-base` 태그는 최초 원본 커밋을 기록한다.
 - `pstack/skills/poteto-mode/references/execution-policy.md`가 통합한 실행 정책의 단일 관리 지점이다.
 
-원본의 워크플로와 원칙을 유지하고, 스킬 진입점에서 개인 실행 정책을 먼저 읽는다. TW를 별도로 설치하지 않아도 정책을 읽을 수 있다. 실행 transport는 T3이므로 T3 도구가 없는 환경에서는 실행 위임이 차단된다. Cursor 자체에서 그대로 실행할 수 있는 범용 변환본은 아니다.
+원본의 워크플로와 원칙을 유지하고, 스킬 진입점에서 개인 실행 정책을 먼저 읽는다. TW를 별도로 설치하지 않아도 정책을 읽을 수 있다. 실행 transport는 T3이므로 T3 도구가 없는 환경에서는 실행 위임이 차단된다. Cursor 자체에서 그대로 실행할 수 있는 범용 변환본은 아니다. 위임자는 작업 범위에 따라 구현·조사·설계·검증·리뷰·지원을 수행할 수 있으며, strict TW 역할 분리는 적용하지 않는다.
 
-모델 우선순위는 2026-10-31 TW의 스냅샷이다. 기존 Butter 자동 갱신과 연결하지 않았다. 관리형 fallback 변경은 이 저장소에서 검토하고 커밋한다. 기존 `~/.config/pstack/models.md`는 선택적으로 읽으며, 해당 파일이나 설치된 plugin cache를 변경하지 않는다.
+모델 라우팅은 공유 시트 `~/.config/pstack/models.md`와 `pstack/models.json`이 함께 소유한다. 일반 조사·설계·판단·서술과 UI 디자인은 Claude Opus 5-5 `effort=medium fastMode=false`를 사용하고 난이도에 따라 xhigh까지 조정한다. 코딩·테스트·에뮬레이터는 OpenCode Muse Spark 1.3 `variant=xhigh`을 사용하고, 서비스 실패 시 Codex Luna `reasoningEffort=max`로 폴백한다(유일한 xhigh 상한 예외). 리뷰·설계 패널은 Claude/GPT/Gemini 이종 풀을 기본값으로 사용한다. 브라우저·컴퓨터는 Terra 우선, Hydrogen·DeepSeek Flash 순서로 폴백한다. 기존 Butter 자동 갱신과 연결하지 않았다. 관리형 fallback 변경은 이 저장소에서 검토하고 커밋한다. 공유 시트는 선택이 아닌 기계 설정이며, 변경 전 후보를 live 카탈로그로 검증한다.
 
 ## 원본 업데이트
 
@@ -43,11 +43,13 @@ git diff upstream/main...main -- pstack PERSONAL.md
 
 ## 검증과 설치
 
-실행 정책의 변경 사항과 복구한 로컬 수정은 `pstack/PERSONAL-INTEGRATION.md`에 기록한다. 업데이트 후 다음 검증을 실행한다. 코드 구현과 테스트 실행은 TW 실행 worker가 담당한다.
+실행 정책의 변경 사항과 복구한 로컬 수정은 `pstack/PERSONAL-INTEGRATION.md`에 기록한다. 업데이트 후 다음 검증을 실행한다. 코드 구현과 테스트 실행은 T3 위임 작업이 담당한다.
 
 ```sh
 node pstack/scripts/verify-personal.mjs
 node --test pstack/tests/personal/*.test.mjs
+node pstack/skills/setup-pstack/scripts/t3-sheet.mjs ~/.config/pstack/models.md /tmp/pstack-model-catalog-20261122.json
+git diff --check
 ```
 
 개인 marketplace 이름은 `skills`, plugin 이름은 `pstack`이다. 이 저장소의 로컬 경로를 등록하면 검증한 작업 트리에서 설치할 수 있다.

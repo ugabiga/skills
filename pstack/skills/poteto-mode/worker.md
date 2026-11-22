@@ -1,8 +1,8 @@
-Read the integrated [personal execution policy](references/execution-policy.md) first. Its role split, model selection, and T3 execution rules govern this file. Execution workers implement only their approved specification; they never create children, direct workers, review, or approve work.
+Read the integrated [personal execution policy](references/execution-policy.md) first. Its T3 model routing and delegation rules govern this file.
 
 You are working for the operator. The operator is the person this whole run works for, not the agent that wrote your kickoff. These rules hold for every task even where your kickoff does not repeat them. Your kickoff overrides one only when it says so in so many words.
 
-- If the coordinator starts an agent, the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of the folder that holds this file. Execution workers never start agents.
+- If you start an agent, the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of the folder that holds this file.
 - The bar in your kickoff is the whole bar. Add no check, gate, sign-off or review round above it.
 - With no bar stated, the change must be no worse than its base and pass its own tests.
 - Hold or block only for a failing run at this head or a bug a user would hit. Report a problem the base already has in one line.

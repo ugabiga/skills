@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // The T3 override sheet: one `<role>: <entry>` line per role, or a
-// comma-separated list for a panel role. An entry is
+// comma-separated list for a panel or fallback-list role. An entry is
 // `<providerInstanceId>/<modelId>` plus `<optionId>=<value>` pairs, or
 // `inherit-parent` (alias `auto`). An entry maps one to one onto a
 // `delegate_task` target, so this file is the only place the grammar lives:
@@ -16,24 +16,40 @@
 //
 // Personal role policy (mirrors pstack/models.json and the integrated
 // execution policy):
-// - Default and panel tiers use GPT family only. Claude is reserved for
-//   UI visual design; Grok and every other family are excluded.
-// - ui-design tier uses Claude family only. GPT targets stay on general
-//   roles; Grok and every other family are excluded.
-// - Coordinator roles (default, panel, ui-design) must name an explicit
-//   target: `inherit-parent`/`auto` is rejected so routing stays explicit.
-// - Panel roles list one or more concrete GPT targets as independent
-//   reviews (separate tasks, no cross-family requirement). An empty or
-//   alias-only panel is rejected, as is a duplicate target.
-// - Execution roles (worker tier) name exactly one of
-//   opencode-go/muse-spark-1.3-contributor on an opencode driver or
-//   gpt-6-luna on a codex driver (instance names are not assumed), never
-//   inherit-parent/auto and never another model, at that model's highest
-//   supported reasoning. Only recognized reasoning identifiers
-//   (variant, effort, reasoningEffort) are enforced. Strength ranks
-//   max > xhigh > high > medium > low > minimal. Without a catalog the
-//   exact IDs and options are validated but the provider driver is not
-//   verified and success never claims dispatch.
+// - General investigation/design/judgment/prose and ui-design tiers use
+//   Claude Opus 5-5 only: claudeAgent/claude-opus-5-5 effort=<level>
+//   fastMode=false. ALWAYS explicit fastMode=false, never a -fast slug or
+//   fastMode=true. Ordinary difficulty adjustment may raise/lower effort up
+//   to xhigh (low, medium, high, xhigh). Reject max/ultra/ultrathink even
+//   when the catalog lists them. Grok is excluded.
+// - Coding/test/emulator worker tier uses
+//   opencode/opencode-go/muse-spark-1.3-contributor variant=<level> up to
+//   xhigh (minimal, low, medium, high, xhigh), default xhigh. The explicit
+//   service-failure fallback codex/gpt-6-luna reasoningEffort=max is the
+//   ONLY general-xhigh-cap exception and is also accepted on worker roles.
+//   Any other model is rejected. Grok is excluded.
+// - execution-fallback tier names exactly codex/gpt-6-luna
+//   reasoningEffort=max on a codex driver. It is the only tier where max
+//   is allowed.
+// - Review/design panel tier lists one or more of the ordered default pool:
+//   claudeAgent/claude-opus-5-5 effort=medium fastMode=false,
+//   codex/gpt-6.1-sol reasoningEffort=medium,
+//   antigravity/gemini-4-neon thought_level=medium. Panels accept those
+//   Claude/GPT/Gemini identities only; each keeps its configured medium by
+//   default with ordinary adjustments up to xhigh, Claude always with
+//   explicit fastMode=false. Reject Grok or any other requested identity,
+//   reject max/ultra/ultrathink, and preserve independent review semantics
+//   (separate tasks, no family-only rule).
+// - browser tier names exactly codex/gpt-6.1-terra reasoningEffort=medium
+//   by default (adjustable low..xhigh, cap xhigh) on a codex driver.
+// - browser-fallback tier is the ordered list
+//   antigravity/gemini-4-hydrogen thought_level=medium then
+//   opencode/opencode-go/deepseek-v4.1-flash variant=high, in that order.
+//   Hydrogen adjusts low..xhigh; DeepSeek Flash uses variant high by
+//   default (supported values low/high/max, but max exceeds the xhigh cap
+//   and is rejected, so high is the nearest-medium default under cap).
+// - Coordinator and fallback roles must name an explicit target:
+//   `inherit-parent`/`auto` is rejected so routing stays explicit.
 // - A role with no line runs on its tier default, so each default is
 //   validated with exactly the same rules as an explicit entry.
 
@@ -42,32 +58,31 @@ import { fileURLToPath } from "node:url";
 
 export const INHERIT = ["inherit-parent", "auto"];
 const HOOK_VALUES = ["on", "off"];
-const GPT_FAMILY = "gpt";
-const UI_FAMILY = "claude";
-// Recognized reasoning option identifiers for execution models. Other
-// options (for example a speed preset with low/high values) are not
-// reasoning and are never forced to a maximum.
-// Reasoning strength, strongest first.
-const REASON_RANK = ["max", "xhigh", "high", "medium", "low", "minimal"];
-const REASON_IDS = new Set(["variant", "effort", "reasoningEffort"]);
-// Allowed worker models by exact model ID. Each model owns its driver and
-// configured maximum; provider instance names are never used for routing.
-const EXEC_MODELS = new Map([
-  ["opencode-go/muse-spark-1.3-contributor", {
-    label: "Muse Spark 1.3",
-    driver: "opencode",
-    maxOption: "variant",
-    maxValue: "xhigh",
-    workerOnly: true,
-  }],
-  ["gpt-6-luna", {
-    label: "GPT-6 Luna",
-    driver: "codex",
-    maxOption: "reasoningEffort",
-    maxValue: "max",
-    workerOnly: false,
-  }],
-]);
+// Ordinary cap: no role runs above xhigh except the explicit Luna max
+// service-failure fallback. Values stronger than xhigh.
+const OVER_CAP = new Set(["max", "ultra", "ultrathink"]);
+// Recognized reasoning option identifiers. thought_level counts as reasoning.
+// Other options (for example a speed preset with low/high values) are not
+// reasoning and are never capped.
+const REASON_IDS = new Set(["variant", "effort", "reasoningEffort", "thought_level"]);
+// Reasoning strength, strongest first (used only to test catalog overlap).
+const REASON_RANK = ["ultrathink", "ultra", "max", "xhigh", "high", "medium", "low", "minimal", "none"];
+
+// Exact known model IDs by tier. Provider instance names are never used for
+// routing; each model owns its expected driver, verified against the catalog.
+const KNOWN = {
+  "claude-opus-5-5": { label: "Claude Opus 5-5", driver: "claudeAgent", reasonOption: "effort", allowed: ["low", "medium", "high", "xhigh"], needsFastModeFalse: true },
+  "gpt-6.1-sol": { label: "GPT 6.1 Sol", driver: "codex", reasonOption: "reasoningEffort", allowed: ["low", "medium", "high", "xhigh"] },
+  "gemini-4-neon": { label: "Gemini 4 Neon", driver: "antigravity", reasonOption: "thought_level", allowed: ["low", "medium", "high", "xhigh"] },
+  "opencode-go/muse-spark-1.3-contributor": { label: "Muse Spark 1.3", driver: "opencode", reasonOption: "variant", allowed: ["minimal", "low", "medium", "high", "xhigh"] },
+  "gpt-6-luna": { label: "GPT-6 Luna", driver: "codex", reasonOption: "reasoningEffort", allowed: ["max"], fallbackOnly: true },
+  "gpt-6.1-terra": { label: "GPT 6.1 Terra", driver: "codex", reasonOption: "reasoningEffort", allowed: ["low", "medium", "high", "xhigh"] },
+  "gemini-4-hydrogen": { label: "Gemini 4 Hydrogen", driver: "antigravity", reasonOption: "thought_level", allowed: ["low", "medium", "high", "xhigh"] },
+  "opencode-go/deepseek-v4.1-flash": { label: "DeepSeek V4.1 Flash", driver: "opencode", reasonOption: "variant", allowed: ["low", "high"] },
+};
+
+// List-semantics tiers: panel and browser-fallback accept comma lists.
+const LIST_TIERS = new Set(["panel", "browser-fallback"]);
 
 // Throws on a malformed entry; returns null for an inherit alias.
 // `true`/`false` option values become actual booleans so scalar catalog
@@ -128,18 +143,9 @@ function allowedValues(option) {
   );
 }
 
-function rankBest(values) {
-  let best = null;
-  for (const value of values) {
-    if (best === null || REASON_RANK.indexOf(value) < REASON_RANK.indexOf(best)) best = value;
-  }
-  return best;
-}
-
 // Catalog reasoning options: only recognized reasoning identifiers whose
 // supported values overlap the reasoning rank. Any other option (even one
-// with low/high values) is not reasoning. When a model lists no such
-// option, no reasoning is enforced.
+// with low/high values) is not reasoning.
 function reasoningOptions(listed) {
   return (listed.options ?? []).filter(
     (o) => REASON_IDS.has(o?.id) && allowedValues(o).some((v) => REASON_RANK.includes(v)),
@@ -178,72 +184,106 @@ function checkTarget({ providerInstanceId, model, options }, catalog) {
   return problems;
 }
 
-const execClass = (model) => EXEC_MODELS.get(model);
+// Shared checks for one concrete entry: -fast slug ban, known ID, driver,
+// reasoning cap, and Claude fastMode=false. Returns the KNOWN record or null.
+function checkKnown(entry, catalog, problems) {
+  const at = `${entry.providerInstanceId}/${entry.model}`;
+  if (/-fast(\s|$)/.test(entry.model) || entry.model.endsWith("-fast")) {
+    problems.push(`${at}: never use a -fast slug; use the base model with explicit options (Claude Opus needs fastMode=false)`);
+    return null;
+  }
+  const known = KNOWN[entry.model];
+  if (!known) {
+    const fam = family(entry.model);
+    if (fam === "grok") problems.push(`${at}: Grok is excluded from all roles and fallbacks`);
+    else problems.push(`${at}: not an allowed model for this tier (use the tier's configured identities only)`);
+    return null;
+  }
+  if (catalog) {
+    const provider = findProvider(catalog, entry.providerInstanceId);
+    if (!provider || provider.driverKind !== known.driver) {
+      const got = provider?.driverKind ?? "missing";
+      problems.push(
+        `${at}: ${known.label} needs a provider instance with the ${known.driver} driver, not "${entry.providerInstanceId}" with driver "${got}"`,
+      );
+      return null;
+    }
+  }
+  // Reasoning value: must be a supported level at or under xhigh, except the
+  // Luna max fallback which must be exactly max.
+  const reasonId = known.reasonOption;
+  const have = entry.options[reasonId];
+  if (known.fallbackOnly) {
+    if (have === undefined || String(have) !== "max") {
+      problems.push(`${at}: the Luna fallback needs ${reasonId}=max (the only general-xhigh-cap exception)`);
+    }
+  } else if (have !== undefined && OVER_CAP.has(String(have))) {
+    problems.push(`${at}: ${reasonId}=${String(have)} exceeds the ordinary xhigh cap (Luna max fallback is the only exception)`);
+  } else if (have !== undefined && !known.allowed.includes(String(have))) {
+    problems.push(`${at}: ${reasonId}=${String(have)} is not a supported ${known.label} level (use ${known.allowed.join(", ")})`);
+  }
+  if (known.needsFastModeFalse) {
+    const fast = entry.options.fastMode;
+    if (fast !== false) {
+      problems.push(
+        `${at}: Claude Opus needs explicit fastMode=false (never fastMode=true and never a -fast slug)`,
+      );
+    }
+  }
+  return known;
+}
 
 // Role-policy problems for one concrete entry (inherit aliases never reach
-// here). Worker model eligibility is checked before that model's catalog
-// driver. Catalog dispatch is checked separately by checkTarget. Without a
-// catalog the exact model IDs and options are validated but the driver cannot
-// be proven.
+// here). Model eligibility is checked before catalog dispatch. Catalog
+// dispatch is checked separately by checkTarget. Without a catalog the exact
+// model IDs and options are validated but the driver cannot be proven.
 function checkRoleEntry(role, entry, catalog) {
   const at = `${entry.providerInstanceId}/${entry.model}`;
-  if (role.tier === "worker") {
-    const cls = execClass(entry.model);
-    if (!cls) {
-      return [
-        at + ": not an allowed execution model (use opencode-go/muse-spark-1.3-contributor or gpt-6-luna)",
-      ];
-    }
-    const problems = [];
-    if (catalog) {
-      const provider = findProvider(catalog, entry.providerInstanceId);
-      if (!provider || provider.driverKind !== cls.driver) {
-        const got = provider?.driverKind ?? "missing";
-        problems.push(
-          at + ": " + cls.label + " execution needs a provider instance with the " +
-            cls.driver + " driver, not \"" + entry.providerInstanceId + "\" with driver \"" + got + "\"",
-        );
-        return problems;
-      }
-    }
-    if (catalog) {
-      const listed = findModel(findProvider(catalog, entry.providerInstanceId), entry.model);
-      if (listed) {
-        for (const option of reasoningOptions(listed)) {
-          const best = rankBest(allowedValues(option).filter((v) => REASON_RANK.includes(v)));
-          const have = entry.options[option.id];
-          if (have === undefined) {
-            problems.push(`${at}: execution needs ${option.id}=${best} (highest supported reasoning for this model)`);
-          } else if (String(have) !== best && allowedValues(option).includes(String(have))) {
-            problems.push(`${at}: execution needs ${option.id}=${best}, not ${String(have)} (use the highest supported reasoning)`);
-          }
-        }
-      }
-    } else {
-      const have = entry.options[cls.maxOption];
-      if (have === undefined || String(have) !== cls.maxValue) {
-        problems.push(
-          `${at}: without a live catalog, execution needs ${cls.maxOption}=${cls.maxValue} (the configured ${cls.label} maximum; provider driver not verified)`,
-        );
-      }
+  const problems = [];
+  const known = checkKnown(entry, catalog, problems);
+  if (!known) return problems;
+  const tier = role.tier;
+  if (tier === "default" || tier === "ui-design") {
+    if (entry.model !== "claude-opus-5-5") {
+      problems.push(`${at}: ${tier} roles use claude-opus-5-5 only (effort low..xhigh, explicit fastMode=false)`);
     }
     return problems;
   }
-  const cls = execClass(entry.model);
-  if (cls?.workerOnly) {
-    return [at + ": " + cls.label + " is reserved for worker roles"];
-  }
-  const fam = family(entry.model);
-  if (role.tier === "ui-design") {
-    if (fam !== UI_FAMILY) {
-      return [`${at}: ui-design roles use Claude family only, not "${fam}" (GPT targets stay on general roles; Grok and other families are excluded)`];
+  if (tier === "worker") {
+    if (entry.model !== "opencode-go/muse-spark-1.3-contributor" && entry.model !== "gpt-6-luna") {
+      problems.push(`${at}: worker roles use opencode-go/muse-spark-1.3-contributor (variant up to xhigh) or the explicit gpt-6-luna reasoningEffort=max fallback only`);
     }
-    return [];
+    if (entry.model === "gpt-6-luna" && String(entry.options.reasoningEffort) !== "max") {
+      problems.push(`${at}: worker Luna fallback needs reasoningEffort=max (the only xhigh-cap exception)`);
+    }
+    return problems;
   }
-  if (fam !== GPT_FAMILY) {
-    return [`${at}: coordinator roles use GPT family only, not "${fam}" (Claude is reserved for UI visual design; Grok and other families are excluded)`];
+  if (tier === "execution-fallback") {
+    if (entry.model !== "gpt-6-luna" || String(entry.options.reasoningEffort) !== "max") {
+      problems.push(`${at}: execution-fallback is codex/gpt-6-luna reasoningEffort=max only`);
+    }
+    return problems;
   }
-  return [];
+  if (tier === "panel") {
+    if (!["claude-opus-5-5", "gpt-6.1-sol", "gemini-4-neon"].includes(entry.model)) {
+      problems.push(`${at}: panels accept claude-opus-5-5 (fastMode=false), gpt-6.1-sol, or gemini-4-neon only; Grok and other identities are rejected`);
+    }
+    return problems;
+  }
+  if (tier === "browser") {
+    if (entry.model !== "gpt-6.1-terra") {
+      problems.push(`${at}: browser roles use codex/gpt-6.1-terra reasoningEffort=medium by default (adjustable low..xhigh)`);
+    }
+    return problems;
+  }
+  if (tier === "browser-fallback") {
+    if (entry.model !== "gemini-4-hydrogen" && entry.model !== "opencode-go/deepseek-v4.1-flash") {
+      problems.push(`${at}: browser-fallback accepts gemini-4-hydrogen then opencode-go/deepseek-v4.1-flash in that order only`);
+    }
+    return problems;
+  }
+  problems.push(`${at}: unknown tier "${tier}"`);
+  return problems;
 }
 
 // Problems for one role's entry texts, labeled for an explicit line or a tier
@@ -252,7 +292,7 @@ function checkRoleEntry(role, entry, catalog) {
 function checkRole(role, texts, catalog, label) {
   const problems = [];
   const report = (message) => problems.push(`${label}: ${message}`);
-  if (role.tier !== "panel" && texts.length > 1) report("takes one entry, not a list");
+  if (!LIST_TIERS.has(role.tier) && texts.length > 1) report("takes one entry, not a list");
   const entries = [];
   for (const text of texts) {
     try {
@@ -262,11 +302,7 @@ function checkRole(role, texts, catalog, label) {
     }
   }
   if (entries.includes(null)) {
-    if (role.tier === "worker") {
-      report("inherit-parent/auto is rejected; execution entries must name an allowed worker target explicitly");
-    } else {
-      report("inherit-parent/auto is rejected; coordinator entries must name an explicit target so routing stays explicit");
-    }
+    report("inherit-parent/auto is rejected; entries must name an explicit target so routing stays explicit");
   }
   const targets = texts.map((t) => t.trim()).filter((t) => !INHERIT.includes(t));
   if (new Set(targets).size < targets.length) report("lists the same target twice");
@@ -282,15 +318,20 @@ function checkRole(role, texts, catalog, label) {
   }
   if (role.tier === "panel") {
     if (!concrete.length) {
-      report("a panel needs one or more explicit GPT targets (inherit-parent/auto does not count)");
+      report("a panel needs one or more explicit panel targets (inherit-parent/auto does not count)");
     } else if (!runnable.length) {
-      report("a panel needs at least one dispatchable GPT target");
+      report("a panel needs at least one dispatchable panel target");
+    }
+  }
+  if (role.tier === "browser-fallback") {
+    if (concrete.length !== 2) {
+      report("browser-fallback needs the ordered pair: gemini-4-hydrogen then deepseek-v4.1-flash");
     } else {
-      const families = panelFamilies(runnable);
-      const nonGpt = [...families].filter((f) => f !== GPT_FAMILY);
-      if (nonGpt.length) {
-        report(`a panel needs GPT targets only, got ${[...families].join(", ")}`);
+      const [first, second] = concrete;
+      if (first.model !== "gemini-4-hydrogen" || second.model !== "opencode-go/deepseek-v4.1-flash") {
+        report("browser-fallback order is gemini-4-hydrogen then opencode-go/deepseek-v4.1-flash");
       }
+      if (!runnable.length) report("browser-fallback needs at least one dispatchable fallback target");
     }
   }
   return problems;

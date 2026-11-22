@@ -3,7 +3,7 @@ name: what-did-i-get-done
 description: Summarize authored commits over a user-specified time period into a concise update
 ---
 
-Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its role split, model selection, and T3 execution rules govern this file.
+Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its T3 model routing and delegation rules govern this file.
 
 # What did I get done
 

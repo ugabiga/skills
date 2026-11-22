@@ -4,7 +4,7 @@ description: "Use for \"how does X work\", code walkthroughs before changing som
 disable-model-invocation: true
 ---
 
-Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its role split, model selection, and T3 execution rules govern this file.
+Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its T3 model routing and delegation rules govern this file.
 
 # How
 
@@ -14,7 +14,7 @@ If the scope is ambiguous, state your interpretation and explore. The user can r
 
 ## 1. Explain
 
-For scope the coordinator has not already read, dispatch one inspect-only GPT research perspective through T3 that explores and explains in one pass. Use the shared model sheet’s `how explainer` role, default `codex/gpt-6.1-sol reasoningEffort=medium`, confirmed against the live catalog. The child never edits, runs tests, or creates children. Apply the execution policy’s small-task route when it fits. Give it the user's question and this brief:
+For scope the coordinator has not already read, dispatch one research perspective through T3 with the shared model sheet's `how explainer` role and explicit catalog targets. Give it the user's question and this brief:
 
 > You are writing an architectural explanation for a senior engineer. Explore the codebase and write an explanation that a senior engineer unfamiliar with this area could read and walk away with a solid mental model. They should understand the architecture well enough to start working in it confidently. You have read-only access to the codebase.
 

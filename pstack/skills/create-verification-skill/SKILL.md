@@ -4,7 +4,7 @@ description: "Generate a project-local verification skill that drives your app t
 disable-model-invocation: true
 ---
 
-Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its role split, model selection, and T3 execution rules govern this file.
+Read the integrated [personal execution policy](../poteto-mode/references/execution-policy.md) first. Its T3 model routing and delegation rules govern this file.
 
 Generated or maintained skills use one real `.agents/skills` copy and relative `.claude/skills` links under the execution policy. Verify both host paths. Harnesses discover free devices and ports from their own pool at launch, record them per checkout, and provide a read-only scan command.
 

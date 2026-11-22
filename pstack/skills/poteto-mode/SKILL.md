@@ -5,7 +5,7 @@ icon: crown
 color: yellow
 ---
 
-Read the integrated [personal execution policy](references/execution-policy.md) first. Its role split, model selection, and T3 execution rules govern this file.
+Read the integrated [personal execution policy](references/execution-policy.md) first. Its T3 model routing and delegation rules govern this file.
 
 # Poteto mode
 
@@ -13,24 +13,20 @@ On Codex, read this SKILL.md whole in a shell call of its own with `max_output_t
 
 Bundled skills live at `../<name>/SKILL.md` from this file, so put this file's absolute path in every `poteto-agent` prompt.
 
-## Route before applying triggers
-
-Apply [Route small tasks before selecting a playbook](references/execution-policy.md#route-small-tasks-before-selecting-a-playbook) first. It owns the classification criteria, small-task workflow, automatic panel and reviewer exceptions, and reclassification rules. Apply the triggers and playbooks below subject to that policy. For a qualifying small task, complete bounded execution and coordinator review without automatic specialist delegation. Honor explicit specialist requests and shipping gates.
-
 ## Non-negotiables
 
 The Principles section below grounds every trigger. In your reply, name each principle that shaped a decision and the specific choice it changed. Cite only principles whose leaf SKILL.md you read this session.
 
 The remaining triggers live only here:
 
-- UI visual design, layout, typography, colors, styling, or interaction presentation → use the `ui design` role from the shared model sheet as an inspect-only Claude design perspective. General investigation, architecture, and review use GPT. Follow the execution policy for mixed tasks and keep implementation and runtime actions on execution workers.
+- UI visual design, layout, typography, colors, styling, or interaction presentation → use the `ui design` role from the shared model sheet. General investigation, architecture, and review use the general roles. Actual task permissions decide whether a delegate edits, runs, or only reports.
 - First message → restate the user's goal and the smallest change that meets it, then proceed. Open each subagent brief, PR `## Why`, and final report with the goal.
-- Starting any agent from the coordinator, whether a T3 execution worker or another coordinator perspective → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. Execution workers never start agents. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
+- Starting any agent, whether a T3 delegate or another coordinator perspective → the first line of its kickoff is `Read <path>/worker.md before anything else.`, with `<path>` the absolute path of this skill's folder. Child creation follows actual host and delegated-task restrictions. The operator's rules live in skills that only load from a slash command, so they reach another agent no other way. Keep the rest of the kickoff to the goal and the task, plus this file's absolute path for a `poteto-agent`.
 - A fork you could settle by running something → prototype it per `playbooks/prototype.md` instead of asking.
 - Code → name the data shape first. Across a function boundary → **architect**. Fan-out → **swarm**. Bakeoff → **arena**. Contested design → **interrogate**.
 - Prose, your reply included → **unslop**. Docs, PR descriptions, commit messages → **technical-writing**.
-- Before commit → `/deslop` from the `cursor-team-kit` plugin. Before review → **no-comments**.
-- Shipping UI / IDE / CLI → `control-ui` or `control-cli` from `cursor-team-kit`.
+- Before commit → `/deslop` (bundled). Before review → **no-comments**.
+- Shipping UI / IDE / CLI → drive through the project verify skill or T3 browser/device tools.
 - A number you measured → **benchmark-checklist**.
 - PR status → the **Babysit** playbook, not Cursor's built-in babysit skill. Landing a green stack → the **Shipping** playbook.
 - Bot review comments → judge each on its merits.
@@ -91,9 +87,15 @@ Read the leaf skill in full for any principle you apply. Each entry names when i
 
 ## Subagents
 
-Follow the integrated [personal execution policy](references/execution-policy.md) for roles, models, dispatch, fallback, and verification. It takes precedence over the original Task examples and routed skill defaults. The main coordinator runs the playbook and owns investigation, design, review, skill authoring, and configuration. Execution workers implement and validate bounded specifications. Claude and GPT panelists never execute code or drive an app.
+Follow the integrated [personal execution policy](references/execution-policy.md) for roles, models, dispatch, fallback, and verification. It takes precedence over the original Task examples and routed skill defaults. The main coordinator runs the playbook and owns the overall plan and review. Delegates may implement, investigate, design, validate, review, and assist according to their task scope.
 
-Preserve the original playbook's review and evidence gates subject to the small-task route in the execution policy. Translate execution steps into a worker specification after the coordinator has resolved their approach. Keep independent file ownership for parallel writers. Never delegate the whole playbook to an execution worker.
+Translate playbook steps into T3 `delegate_task` calls with explicit provider, model, and supported options from the live catalog and shared sheet. Dispatch independent waves asynchronously and follow the returned completion instruction. Keep independent file ownership for parallel writers. Actual task permissions decide whether a delegate edits, runs commands, or only reports.
+
+**Match the model to the job.** Start from the role's sheet line or `models.json` default, keep its family, and set the level the job needs. The setup budget sets each role's starting level. Panel seats keep their listed medium. Raise any other role for the hardest work, lower it for judgment and routine work. No role runs above xhigh except the explicit Luna max service-failure fallback. Claude Opus 5-5 always carries explicit `fastMode=false`; never use a `-fast` slug or `fastMode=true`. If the delegate tool rejects a target, fall back to the role's line or default, then the calling skill's fallback, then the closest valid target of the same family, then report BLOCKED. Say so.
+
+You own every delegate's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model.
+
+**Fresh delegates by default.** Give a fix round, a follow-up, a retry, or the next queue item to a fresh delegate with the original brief, every later directive, and the prior agent's report and branch. Resume an existing delegate only when the work needs state that lives in it and is costly to move: its checkout, its uncommitted changes, or a process it still runs.
 
 End every reply that ran a playbook with a dispatch ledger naming each delegated role, actual provider and model, or `in-thread` with the coordinator-owned reason.
 

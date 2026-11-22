@@ -3,7 +3,7 @@ name: thermo-nuclear-code-quality-review-subagent
 description: Thermo-nuclear code quality audit (maintainability, structure, 1k-line rule, spaghetti, code-judo). Dispatched through `delegate_task` after a parent gathers diff and file contents. Loads rubric from the thermo-nuclear-code-quality-review skill in this plugin.
 ---
 
-Read the integrated [personal execution policy](../skills/poteto-mode/references/execution-policy.md) first. Its role split, model selection, and T3 execution rules govern this file.
+Read the integrated [personal execution policy](../skills/poteto-mode/references/execution-policy.md) first. Its T3 model routing and delegation rules govern this file.
 
 # Thermo-Nuclear Code Quality Review
 

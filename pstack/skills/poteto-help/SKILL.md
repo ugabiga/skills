@@ -38,9 +38,9 @@ When the model rule is missing and it matters, ask whether the user wants to pic
 
 ## Get set up
 
-This is Cursor original pstack with integrated personal TW and T3 execution rules. Use the personal `skills` marketplace and `pstack` package. Follow [personal maintenance](https://github.com/ugabiga/skills/blob/main/PERSONAL.md) for host installation and updating the fork. The plugin name is pstack and the marketplace name is skills.
+This is Cursor original pstack with integrated personal T3 model routing. Use the personal `skills` marketplace and `pstack` package. Follow [personal maintenance](https://github.com/ugabiga/skills/blob/main/PERSONAL.md) for host installation and updating the fork. The plugin name is pstack and the marketplace name is skills.
 
-Run setup-pstack to validate coordinator model choices against the live T3 catalog. Coding, tests, and device actions retain the execution-policy model routing and maximum reasoning. Browser and computer work is Antigravity-first. The policy is bundled; a separately installed TW skill is not required.
+Run setup-pstack to validate role model choices against the live T3 catalog. General investigation, design, prose, review, and UI design use Claude Opus 5-5 medium with explicit `fastMode=false` and difficulty adjustments up to xhigh. Coding, tests, and emulator work use Muse Spark 1.3 with the explicit Luna max service-failure fallback. Review panels use the heterogeneous Claude/GPT/Gemini pool. Browser and computer work uses Terra first with ordered Hydrogen then DeepSeek Flash fallbacks. The policy is bundled; a separately installed TW skill is not required.
 
 Start new substantive tasks with poteto-mode. The installed session hook provides entry guidance unless the optional model sheet records `session hook: off`. Direct skill calls still load the personal policy.
 
@@ -54,7 +54,7 @@ Whether `/poteto-mode` stays on depends on how the user starts it:
 - Use the installed host namespace, such as pstack:poteto-mode. Session guidance does not replace explicitly invoking the skill for a new task.
 - Start each new task with poteto-mode. Host session hooks provide guidance when enabled.
 
-Read the integrated execution policy for the selected host behavior. Mid-chat, "new task" makes the mode match a fresh playbook. `/poteto-mode` already uses `poteto-agent` for the subagents its playbook steps spawn. To get the same style from a subagent of your own, use a bounded T3 execution-worker specification; never delegate the whole playbook.
+Read the integrated execution policy for the selected host behavior. Mid-chat, "new task" makes the mode match a fresh playbook. `/poteto-mode` already uses `poteto-agent` for the delegates its playbook steps spawn. To get the same style from a delegate of your own, use a bounded T3 specification with explicit catalog targets; actual task permissions decide edit rights.
 
 ## Pick a skill
 
@@ -137,7 +137,7 @@ Principles are one-rule skills that `/poteto-mode` reads and cites in its replie
 | The mode stopped applying after a few turns | It was started with Enter. Start it as a Custom Mode, or start each task with `/poteto-mode`. |
 | A question got treated as the next step of the last task | Say "new task", or say the turn doesn't need the mode. |
 | A new model choice had no effect | The rule from `/setup-pstack` applies to new chats. Start one. |
-| Runs cost more than expected | Coordinator budget applies to Claude and GPT perspectives; execution worker reasoning stays at its supported maximum. |
+| Runs cost more than expected | Coordinator budget applies to delegate perspectives; ordinary reasoning adjusts up to xhigh and only the explicit Luna max fallback exceeds it. |
 | A skill didn't load on its own | Only `/setup-pstack` loads from the user's words. The others load when the user types them or when `/poteto-mode` runs them, and it doesn't run every skill. |
 | Parallel agents overwrote each other | Give writers disjoint ownership and use T3-owned worktree isolation when a separate checkout is needed. |
 | An overnight run moved but finished nothing | `schedule_task` needs a check that can pass or fail, not a duration. See [guide page 7](../../docs/guide/07-overnight.md). |
