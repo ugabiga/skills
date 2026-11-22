@@ -511,7 +511,9 @@ class Guard {
     else this.fail(`${file}:${line}`, message);
   }
 
-  // True when the target is tracked in HEAD but excluded by sparse checkout.
+  // True when the target is tracked in HEAD or the merge index but excluded
+  // by sparse checkout. Upstream additions stage new third_party paths in the
+  // index before HEAD moves, so check both.
   sparseExcluded(absTarget) {
     if (this.sparse === undefined) {
       try {
@@ -523,12 +525,20 @@ class Guard {
     if (!this.sparse) return false;
     const rel = path.relative(this.repo, absTarget);
     if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) return false;
+    const posix = rel.split(path.sep).join("/");
     try {
-      runGit(this.repo, ["cat-file", "-e", `HEAD:${rel.split(path.sep).join("/")}`]);
+      runGit(this.repo, ["cat-file", "-e", `HEAD:${posix}`]);
       return true;
     } catch {
-      return false;
+      // Fall through to the index check for staged upstream additions.
     }
+    try {
+      const staged = runGit(this.repo, ["ls-files", "--cached", "--", posix]).trim();
+      if (staged) return true;
+    } catch {
+      // Ignore ls-files failures; the target is simply not staged.
+    }
+    return false;
   }
 }
 

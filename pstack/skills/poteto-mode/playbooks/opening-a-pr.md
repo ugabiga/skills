@@ -8,7 +8,7 @@ Invoked at the end of every other playbook.
 
 **Worktree.** Keep existing user changes. Use the current authorized branch for local maintenance. When a separate child checkout is necessary, set `isolation: "worktree"` on T3 delegation and let T3 prepare it. Never create child worktrees in the shell, reset unrelated changes, or include checkout setup in the prompt. Independent writers own disjoint files. Confirm no child has pending work before committing.
 
-**Commits.** Commit liberally. Rebase into small, ordered commits before opening PRs. Each commit is a future PR: landable, ordered to tell the story. Amend when the fix belongs in a just-made commit. New commit when separable. Commit bodies don't restate the subject.
+Title: `type(scope): subject`, naming a real symbol when one carries the change. Body: a one-minute briefing under 40 lines with these `##` headings in order, dropping empty ones: `## Why`, `## What changed`, `## Scope`, `## Tradeoffs` (only rejected alternatives a reviewer would otherwise ask about), `## Blast Radius`, `## Verification`.
 
 **PRs.** Run `/deslop` through the project verify skill or T3 browser/device tools over the diff before commit and `/no-comments` before review. Write every PR title, description, and commit body with `/technical-writing` (every layer except Diátaxis, and apply the STE vocabulary rules: one word per action, keep articles, a plain verb over `-ing` where one works), then apply `/unslop`.
 
