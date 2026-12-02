@@ -181,12 +181,13 @@ describe("session-start hook", () => {
     }
   });
 
-  it("emits flexible roles with user models, not strict TW restrictions", () => {
+  it("emits Neon > Luna > Muse routing and restored upstream investigation guidance", () => {
     for (const phrase of [
-      "Delegates may implement, investigate, design, validate, review",
+      "Follow upstream coordinator and delegate roles",
+      "General investigation follows upstream delegation",
       "Claude Opus 5-5 effort=medium fastMode=false",
-      "Muse Spark 1.3 variant=xhigh",
-      "Luna max",
+      "Antigravity Neon thought_level=medium, then Codex Luna reasoningEffort=max, then OpenCode Muse Spark 1.3 variant=xhigh",
+      "Neon medium, then Luna max, then Muse Spark 1.3 xhigh",
       "heterogeneous",
       "Terra",
       "Hydrogen",
@@ -202,7 +203,9 @@ describe("session-start hook", () => {
       "GPT 6.1 Sol medium",
       "Antigravity Gemini High first",
       "highest supported reasoning",
-      "small coordinator budget never lowers",
+      "General investigation stays in-thread",
+      "Do not automatically dispatch a planner or investigator",
+      "Coding and verification use Muse Spark 1.3",
     ]) {
       assert.doesNotMatch(CONTEXT, new RegExp(stale.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `hook guidance must not retain ${stale}`);
     }

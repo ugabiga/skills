@@ -16,7 +16,7 @@ Read the integrated [personal execution policy](../references/execution-policy.m
    7. Do it cheaper.
 
    When an earlier mantra meets the target, stop.
-3. Plan the fix from the trace. If it crosses a function boundary, `architect` first. Delegate implementation to a delegate using your configured perf-issue model from the shared sheet (`perf-issue` role, default `opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh`, service-failure fallback `codex/gpt-6-luna reasoningEffort=max`). Pick each delegate's reasoning level for the job, per the Subagents section. Review the diff. Capture a post-fix trace.
+3. Plan the fix from the trace. If it crosses a function boundary, `architect` first. Delegate implementation to a delegate using your configured perf-issue model from the shared sheet (`perf-issue` role, default `antigravity/gemini-4-neon thought_level=medium`, ordered service-failure fallbacks `codex/gpt-6-luna reasoningEffort=max` then `opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh`). Pick each delegate's reasoning level for the job, per the Subagents section. Review the diff. Capture a post-fix trace.
    Apply the **sequence-verifiable-units** principle skill, verifying each attempt before trying the next.
 4. Parse and compare the artifacts (JSON to sqlite, diff). "Inconclusive" or wrong-surface is not a pass. Flag it.
 5. Cite the measurement in the PR.

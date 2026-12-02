@@ -1,96 +1,47 @@
 # Personal execution policy
 
-This policy is part of the personal pstack customization. Read it before running any pstack workflow, including a directly invoked skill. It overrides bundled model defaults, Task examples, personas, playbooks, and fallback instructions. Keep the original workflows and principles. Apply the flexible delegate roles below to every step. No separately installed TW skill is required.
+Read this policy before any pstack workflow. Keep upstream roles, principles, automatic triggers, and workflow steps. Personal changes select T3 transport and the role models below; they do not replace upstream delegation with an execution-only worker contract. User instructions and actual host permissions take precedence.
 
-## Coordinate plans and investigation, delegate scoped work
+## Upstream roles and investigation
 
-Planning and general investigation run in the current coordinator session using its active model. The coordinator reads sources, traces code and release records, compares evidence, and writes the findings directly. Do not dispatch a separate planner or investigator, or switch the coordinator model to a delegated role default.
+The chat receiving `/poteto-mode` runs the playbook, owns the todo list and direct delegations, reviews every delegate's work, and writes its own final summary. Delegates perform the code-writing and helper tasks the upstream skill assigns, including investigation, explanation, design, and review. Follow each routed skill's responsibilities and read-only requirements.
 
-The main coordinator owns the overall plan, investigation, requirements, task DAG, dependencies, decision gates, integration decisions, file and diff review, skill and configuration authoring, documentation, and the final report. Delegates may implement, investigate, design, validate, review, and assist according to their task scope. Actual task permissions decide whether a delegate edits, runs commands, reviews, or assists; no personal rule restricts all delegates to execution-only and no family-only rule decides edit rights.
+General investigation follows upstream. `/how` starts one read-only delegate that explores and explains in one pass, then presents its explanation with light edits. `/why` answers from commits, PR discussion, and other records without inventing an investigator fan-out. The investigation playbook traces the code and routes motivation questions through `/why`. Do not impose a coordinator-only investigation tier or require a separate user request for a workflow's normal delegation.
 
-Child creation is not forbidden by personal policy. Every child kickoff starts with the absolute `worker.md` common guidance, and actual host and delegated-task restrictions still apply. Never teach a worker to violate a host no-children restriction. When the transport or host forbids children, report the blocker.
+Keep upstream child-creation behavior and the `worker.md` first-line grounding rule. Do not add a personal blanket ban on nested agents. Host restrictions still apply; a host that forbids children cannot be overridden by this skill. All permitted children use T3 and the configured role model.
 
-## Use T3-owned tasks for delegation
+## T3 transport
 
-The source is Cursor's original pstack. T3 is the selected delegation transport for this personal customization. Translate original `Task` examples into `delegate_task` calls. Do not copy Cursor model slugs or `subagent_type` into T3 arguments. Use personas and playbooks within the permissions of the selected role. When the transport is unavailable, report the blocker. Do not substitute native subagents, Orca, Pi, a CLI model process, or a new top-level thread.
+Translate upstream `Task` calls to T3 `delegate_task`, preserving the role/persona and read-only or editing scope. Do not pass Cursor `subagent_type` or Cursor model slugs as T3 arguments. Use the actual supplied or installed plugin root. Do not search Cursor caches or guess a package version.
 
-Before the first delegation in a thread, call `orchestrator_capabilities`. Confirm app-owned child support, provider availability, cross-provider permissions, model IDs, and supported options in the live catalog. Reuse that result for every later dispatch in the thread. Refresh only after a catalog error or a user-named provider change. Runtime and tool restrictions take precedence over examples here.
+Before the first delegation, call `orchestrator_capabilities`. Confirm provider instances, model IDs, options, and task support in its live catalog. Reuse the catalog unless an error or user-named provider change requires refresh. If T3 is unavailable, report the blocker; do not substitute native agents, Orca, model CLIs, or top-level threads. Let T3 prepare any separate checkout.
 
-Use the provider instance whose driver matches the table. The provider instance ID must come from the catalog.
+Dispatch independent work asynchronously and follow the returned completion instruction. Do not poll running tasks. Cancel abandoned or replaced work before dispatching a replacement.
 
-| Work | First choice | Fallback order |
+## Role models
+
+Read `$XDG_CONFIG_HOME/pstack/models.md`, or `~/.config/pstack/models.md` when unset. `models.json` owns the role vocabulary and missing-role defaults. Entries name explicit provider/model targets and supported options, split at the first slash. Validate a candidate against the live catalog before replacing the shared sheet. Do not silently use `auto`, `inherit-parent`, or an unspecified model.
+
+| Work | First choice | Ordered service-failure fallbacks |
 | --- | --- | --- |
-| Coding, tests, emulator actions | OpenCode `opencode-go/muse-spark-1.3-contributor`, `variant=xhigh` | Codex `gpt-6-luna`, `reasoningEffort=max` (explicit service-failure fallback; the only general-xhigh-cap exception) |
-| General investigation | Current coordinator, in-thread | No automatic delegation or model switch |
-| Delegated architecture, prose, review, UI design | Claude `claude-opus-5-5`, `effort=medium fastMode=false`, from the model sheet | Adjust effort low..xhigh per difficulty, cap xhigh, always explicit `fastMode=false`; never a `-fast` slug or `fastMode=true` |
-| Review and design panels | Ordered default pool: Claude Opus 5-5 `effort=medium fastMode=false`, GPT 6.1 Sol `reasoningEffort=medium`, Gemini 4 Neon `thought_level=medium` | Panel seats keep configured medium by default; ordinary adjustments up to xhigh; independent tasks with cross-judge requirements |
-| Browser and computer actions | Codex `gpt-6.1-terra`, `reasoningEffort=medium` | Antigravity `gemini-4-hydrogen`, `thought_level=medium`, then OpenCode `opencode-go/deepseek-v4.1-flash`, `variant=high`, in that order |
+| Coding, bug fixes, tests, verification, emulator actions | Antigravity `gemini-4-neon`, `thought_level=medium` | Codex `gpt-6-luna`, `reasoningEffort=max`, then OpenCode `opencode-go/muse-spark-1.3-contributor`, `variant=xhigh` |
+| Delegated investigation, architecture, prose, review, UI design | Claude `claude-opus-5-5`, `effort=medium fastMode=false` | No unconfigured family change |
+| Review and design panels | Claude Opus 5-5 medium `fastMode=false`, GPT 6.1 Sol medium, Gemini 4 Neon medium | Preserve configured independent and cross-judge steps |
+| Browser and computer actions | Codex `gpt-6.1-terra`, `reasoningEffort=medium` | Antigravity `gemini-4-hydrogen`, `thought_level=medium`, then OpenCode `opencode-go/deepseek-v4.1-flash`, `variant=high` |
 
-The user confirmed DeepSeek V4.1 Flash (earlier v1.4 was a typo); the catalog supports `low/high/max`, so `high` is the supported default nearest medium and under cap. Confirm availability at dispatch time. Do not infer availability from this table.
+The worker role starts at Neon medium. Its `execution fallback` list is exactly Luna max followed by Muse Spark 1.3 xhigh. Keep these execution levels fixed. Try the next target only for unavailable provider/model, quota, rate limits, or service failure. A failed implementation check is a fresh fix round on the current eligible target, not grounds for silently changing model. If all configured targets fail, report BLOCKED. Never run duplicate accepted tasks.
 
-Ordinary reasoning follows the original difficulty adjustment: start from the role line or default, keep its family, and set the level the job needs. Raise or lower up to `xhigh` for harder or routine work. Panel seats keep their configured medium by default. No role runs above `xhigh` except the explicit Luna max service-failure fallback. Never silently enable fast Opus. Do not use Grok for any role or fallback.
+Other roles retain upstream difficulty adjustment within their configured family up to xhigh; panel seats keep their configured medium by default. Luna max in worker/execution-fallback roles is the only above-xhigh exception. Claude Opus always has explicit `fastMode=false`, never a `-fast` slug. Grok is excluded from all roles and fallbacks. Browser fallback order is unchanged; DeepSeek Flash high is its supported under-cap default.
 
-Try the next candidate only for an unavailable provider or model, rate limits, quota, or service failure. An implementation failure or ambiguous requirement returns to the coordinator. Before replacing a possibly accepted task, cancel active work and confirm terminal state. Do not duplicate delegation. If all allowed candidates fail, report BLOCKED. Never fall back to an inherited parent or an unspecified target for execution.
+The selected coordinator budget remains small with medium reasoning. This does not change the fixed execution levels or switch the active coordinator model. Keep entry guidance enabled. UI visual composition, layout, typography, colors, and interaction presentation use the `ui design` role.
 
-## Keep model settings explicit
+## Upstream briefs, retries, and review
 
-Read `$XDG_CONFIG_HOME/pstack/models.md`, or `~/.config/pstack/models.md` when XDG_CONFIG_HOME is unset. Existing configuration is optional. With no sheet, `investigation`, `how explorer`, and `why investigators` default to `coordinator`, meaning in-thread work with the current active model rather than a child target. Delegated general roles and `ui design` default to Claude Opus 5-5 medium with explicit `fastMode=false`; worker roles default to Muse Spark 1.3 `variant=xhigh`; panels default to the heterogeneous Claude/GPT/Gemini pool; browser defaults to Terra medium with Hydrogen then DeepSeek Flash fallbacks; execution fallback defaults to Luna max. Confirm IDs and options in the live catalog. The `coordinator` value is valid only for coordinator-tier roles and must never be converted into a delegate_task target. Report an unavailable required delegated target rather than switching families.
+Keep briefs as upstream specifies: the first line is `Read <absolute poteto-mode path>/worker.md before anything else.`, followed by the goal and task, plus the absolute `poteto-mode/SKILL.md` path for a poteto-agent. Add the specific scope and success criteria required by the calling playbook. Do not require a personal Task ID/Goal/Owned files/Validation/Completion template, an observation-only prerequisite task, or extra approval gates. The bar in the kickoff is the whole bar.
 
-A delegated sheet entry has the form `<providerInstanceId>/<modelId> <optionId>=<value>`. Split at the first slash. Role values and panel lists select perspectives for their scope. `models.json` owns the role vocabulary and defaults; scripts, setup, and hooks must agree with it.
+Keep upstream fresh-agent behavior through T3. A fix, follow-up, retry, or next queue item gets a fresh `delegate_task` with the original brief, later directives, and prior report and branch. Upstream permits reuse only when costly state remains in the agent, such as its checkout, uncommitted changes, or a running process. Use that exception only through a supported T3 continuation that the host permits; if the host requires a fresh task, transfer the needed state into a fresh task. Never use a new top-level thread as a continuation substitute. Every new delegate review or re-check is a fresh task when T3 requires it.
 
-The selected coordinator budget is small, with medium reasoning. Keep pstack entry guidance enabled and announce the matched playbook once. Apply the budget to coordinator targets only. Use the nearest supported coordinator reasoning value when medium is unavailable and disclose it. Planning and investigation remain in-thread. Use explicit supported targets for every delegated role. Do not use `auto` or `inherit-parent`, which could select the wrong target for the role. User-requested model changes remain subject to this routing unless the user explicitly changes that policy.
-
-## Route UI design through its role
-
-Use the `ui design` model-sheet role for visual composition, layout, typography, color, styling, and interaction presentation in UI work. It uses the same Claude Opus 5-5 medium `fastMode=false` target as general roles. For mixed work, split the visual design perspective from general analysis per the playbook, then bring implementation, tests, screenshots, and browser or device actions through the normal delegation path. Actual task permissions decide edit rights; no family-only rule does.
-
-## Dispatch a bounded task
-
-Complete investigation and choose the implementation approach before dispatch. Independent write tasks must own disjoint files or modules. Use `isolation: "worktree"` only when a separate checkout is required and supported by the tool. Let T3 prepare it. Do not create child worktrees in the shell or in the prompt. For a shared checkout, name exact absolute owned paths and preserve all existing user changes.
-
-Perform general investigation in-thread even when the coordinator has not read the scope yet. This overrides investigator fan-out in bundled how/why and other investigation playbooks. Delegate an additional investigation perspective only when the user explicitly requests delegation, parallel investigation, or an independent perspective. Such an authorized delegate uses the `judgment and prose` model from the sheet, or the delegated general-role default. Keep its scope bounded; the coordinator still owns the investigation and final synthesis.
-
-Mark each runtime fact the specification depends on as observed or assumed. Before implementation that depends on an assumed fact, dispatch an observation task. It runs only the commands the coordinator names and returns relevant output excerpts with exit codes, without interpretation or changes. The coordinator interprets the result and writes the implementation specification from it.
-
-Specify observable behavior, the input states the domain can produce, and acceptance checks. Name an internal mechanism only when the coordinator chose it for a stated reason. Do not enumerate states the domain cannot produce. Test scope follows that behavior contract.
-
-For release, deployment, signing, and other operational tasks, list known failure modes and the approved response to each. Pre-approve only reversible local responses. Actions on external accounts or stores need the user's prior approval for that action. The worker returns BLOCKED for a failure outside the list.
-
-A completion condition names the terminal state of every external process the task starts, such as a processed build number or a confirmed track release. A delegate does not report DONE while such a process is still running.
-
-Every delegation prompt contains the following fields with concrete values.
-
-```text
-Task ID / Round:
-Goal:
-Owned files/modules or target device/browser/computer scope:
-Do-not-change scope:
-Findings and implementation approach:
-Expected behavior:
-Validation criteria:
-Completion condition:
-Known failures and approved responses: operational tasks only, otherwise none.
-Dependencies and current state:
-Model: selected provider instance, model, and supported options. Do not switch models. Stop if exposed runtime metadata shows a mismatch.
-Non-goals: stay within this specification and preserve existing changes. Investigation, design, validation, review, and assistance are permitted as this task scope requires. No scope expansion or unrelated changes. Return BLOCKED for missing information or decisions.
-Completion report: DONE or BLOCKED, changed files or actions, validation commands and results, limitations, spec concerns, and available model evidence.
-```
-
-Under spec concerns, the delegate names a requirement it believes is wrong or excessive, without changing scope. The coordinator decides each concern during review.
-
-Use `role: "implementation"` for implementation or actions and `role: "test"` for test-only tasks; use `role: "design"` or `role: "review"` for design and review perspectives per the calling skill. Set `target.providerInstanceId`, `target.model`, and `target.options` from the confirmed choice. Use a unique `clientRequestId` per task round, retaining it only for a retry of the same request. Follow the tool's runtime permissions.
-
-Dispatch each independent wave asynchronously, without the delegate tool's wait mode. Retain taskId, provider, model, requested options, round, and any child link. Follow the returned `next` instruction. Completion wakes the parent, so end the turn when instructed. Do not poll, sleep, or create watchers for running delegates. Use `task_cancel` for abandoned work. A replacement or a new review round gets a new `delegate_task`, never a continuation sent to the backing child thread.
-
-## Verify and review the result
-
-DONE is a report, not approval. The coordinator reads the actual files and diff, validation output, scope compliance, and preservation of prior changes. Request fixes and runtime revalidation from a delegate. A failed check blocks completion. A check that could not run is reported as such and does not count as passing.
-
-Compare receipt or status provider and model metadata with the requested target. Record requested reasoning options. If runtime metadata does not independently expose reasoning, say it is unverified rather than treating the delegate's claim as evidence. Stop mismatched work before further execution.
-
-Independent review uses a separate task with the panel's configured perspectives, preserving the upstream independent and cross-judge workflow requirements translated to T3. Actual task permissions decide whether a reviewer edits or only reports; a reviewer that needs runtime evidence returns a concrete execution request to the main coordinator, which commissions it and supplies the evidence back in a fresh review round. For findings that require reproduction, the reviewer supplies a concrete case and the main coordinator commissions the run.
-
-Report the change, delegate validations and limitations, coordinator review, and model-evidence limits. End playbook replies with a dispatch ledger. For coordinator-owned skill authoring or configuration, record `in-thread` and the reason.
+Review actual artifacts and evidence and write your own summary as upstream requires. Preserve the routed skill's independent-review and cross-judge steps. Review delegates may run checks when their task and host permit; do not impose a personal report-only rule. Record requested model options, confirm available provider/model receipt evidence, and distinguish unexposed runtime reasoning from verified metadata. End playbook replies with a concise dispatch ledger.
 
 ## Share generated skills across hosts
 

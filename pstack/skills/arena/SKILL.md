@@ -27,7 +27,7 @@ If a candidate produces no output, proceed with N-1 and note the dropout.
 
 ## Phase C: Cross-judge
 
-After all Phase B candidates complete, spawn one readonly judge from the `arena cross-judge pool` line in the shared model sheet, in a separate task. The judge reads the rubric and candidate artifacts and scores each by path label with a recommendation. Prefer a judge from a different vendor than the parent when the parent model is known; otherwise use the first pool entry and say the vendor check did not run. It returns scores only; runtime questions become requests to the main coordinator for delegated execution. While you read in Phase D, the judge scores.
+After all Phase B candidates complete, spawn one readonly judge from the `arena cross-judge pool` line in the shared model sheet, in a separate task. The judge reads the rubric and candidate artifacts and scores each by path label with a recommendation. Prefer a judge from a different vendor than the parent when the parent model is known; otherwise use the first pool entry and say the vendor check did not run. Keep the upstream read-only judging scope; do not add a personal prohibition on running read-only checks. While you read in Phase D, the judge scores.
 
 ## Phase D: Pick a base
 

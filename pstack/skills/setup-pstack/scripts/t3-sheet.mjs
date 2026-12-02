@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // The T3 override sheet: one `<role>: <entry>` line per role, or a
-// comma-separated list for a panel or fallback-list role. Coordinator-tier
-// roles use `coordinator` for in-thread work, never a dispatch target.
+// comma-separated list for a panel or fallback-list role.
 // A delegated entry is
 // `<providerInstanceId>/<modelId>` plus `<optionId>=<value>` pairs, or
 // `inherit-parent` (alias `auto`). An entry maps one to one onto a
@@ -18,23 +17,24 @@
 //
 // Personal role policy (mirrors pstack/models.json and the integrated
 // execution policy):
-// - Coordinator-tier investigation roles use the literal `coordinator`,
-//   meaning work in the current session, not a child target or model switch.
-// - Delegated design/judgment/prose and ui-design tiers use
+// - Delegated design/judgment/prose, general investigation (`investigation`,
+//   `how explorer`, `why investigators`), and ui-design tiers use
 //   Claude Opus 5-5 only: claudeAgent/claude-opus-5-5 effort=<level>
 //   fastMode=false. ALWAYS explicit fastMode=false, never a -fast slug or
 //   fastMode=true. Ordinary difficulty adjustment may raise/lower effort up
 //   to xhigh (low, medium, high, xhigh). Reject max/ultra/ultrathink even
 //   when the catalog lists them. Grok is excluded.
 // - Coding/test/emulator worker tier uses
-//   opencode/opencode-go/muse-spark-1.3-contributor variant=<level> up to
-//   xhigh (minimal, low, medium, high, xhigh), default xhigh. The explicit
-//   service-failure fallback codex/gpt-6-luna reasoningEffort=max is the
-//   ONLY general-xhigh-cap exception and is also accepted on worker roles.
-//   Any other model is rejected. Grok is excluded.
-// - execution-fallback tier names exactly codex/gpt-6-luna
-//   reasoningEffort=max on a codex driver. It is the only tier where max
-//   is allowed.
+//   antigravity/gemini-4-neon thought_level=medium (exact) as primary, and
+//   may explicitly select one of the two exact fallback targets:
+//   codex/gpt-6-luna reasoningEffort=max or
+//   opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh.
+//   Any other model or reasoning setting is rejected. Grok is excluded.
+// - execution-fallback tier is the ordered two-target list
+//   codex/gpt-6-luna reasoningEffort=max then
+//   opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh, in that
+//   exact order and with those exact reasoning settings. Luna max is the
+//   only general-xhigh-cap exception.
 // - Review/design panel tier lists one or more of the ordered default pool:
 //   claudeAgent/claude-opus-5-5 effort=medium fastMode=false,
 //   codex/gpt-6.1-sol reasoningEffort=medium,
@@ -52,7 +52,7 @@
 //   Hydrogen adjusts low..xhigh; DeepSeek Flash uses variant high by
 //   default (supported values low/high/max, but max exceeds the xhigh cap
 //   and is rejected, so high is the nearest-medium default under cap).
-// - Coordinator and fallback roles must name an explicit target:
+// - Every role must name an explicit target:
 //   `inherit-parent`/`auto` is rejected so routing stays explicit.
 // - A role with no line runs on its tier default, so each default is
 //   validated with exactly the same rules as an explicit entry.
@@ -85,8 +85,16 @@ const KNOWN = {
   "opencode-go/deepseek-v4.1-flash": { label: "DeepSeek V4.1 Flash", driver: "opencode", reasonOption: "variant", allowed: ["low", "high"] },
 };
 
-// List-semantics tiers: panel and browser-fallback accept comma lists.
-const LIST_TIERS = new Set(["panel", "browser-fallback"]);
+// Exact model+reasoning pairs allowed on worker and execution-fallback tiers.
+const WORKER_EXACT = {
+  "gemini-4-neon": { option: "thought_level", value: "medium" },
+  "gpt-6-luna": { option: "reasoningEffort", value: "max" },
+  "opencode-go/muse-spark-1.3-contributor": { option: "variant", value: "xhigh" },
+};
+
+// List-semantics tiers: panel, browser-fallback, and execution-fallback accept comma lists.
+const LIST_TIERS = new Set(["panel", "browser-fallback", "execution-fallback"]);
+const FALLBACK_LIST_TIERS = new Set(["browser-fallback", "execution-fallback"]);
 
 // Throws on a malformed entry; returns null for an inherit alias.
 // `true`/`false` option values become actual booleans so scalar catalog
@@ -167,25 +175,32 @@ function findModel(provider, model) {
 }
 
 function checkTarget({ providerInstanceId, model, options }, catalog) {
-  if (!catalog) return [];
+  if (!catalog) return { unavailable: [], optionProblems: [] };
   const at = `${providerInstanceId}/${model}`;
   const provider = findProvider(catalog, providerInstanceId);
-  if (!provider) return [`${at}: no provider instance "${providerInstanceId}" in this T3`];
+  if (!provider) {
+    return { unavailable: [`${at}: no provider instance "${providerInstanceId}" in this T3`], optionProblems: [] };
+  }
   if (!provider.canRunChildTask || provider.canRunCrossProviderChildTask === false) {
     const why = (provider.constraints ?? []).join(" ");
-    return [`${at}: "${providerInstanceId}" cannot run child tasks${why ? ` (${why})` : ""}`];
+    return {
+      unavailable: [`${at}: "${providerInstanceId}" cannot run child tasks${why ? ` (${why})` : ""}`],
+      optionProblems: [],
+    };
   }
   const listed = findModel(provider, model);
-  if (!listed) return [`${at}: "${providerInstanceId}" does not list model "${model}"`];
+  if (!listed) {
+    return { unavailable: [`${at}: "${providerInstanceId}" does not list model "${model}"`], optionProblems: [] };
+  }
   const known = listed.options ?? [];
-  const problems = [];
+  const optionProblems = [];
   for (const [id, value] of Object.entries(options)) {
     const option = known.find((o) => o?.id === id);
     const allowed = allowedValues(option);
-    if (!option) problems.push(`${at}: no option "${id}" (has ${known.map((o) => o?.id).join(", ") || "none"})`);
-    else if (!allowed.includes(String(value))) problems.push(`${at}: ${id}=${String(value)} is not one of ${allowed.join(", ")}`);
+    if (!option) optionProblems.push(`${at}: no option "${id}" (has ${known.map((o) => o?.id).join(", ") || "none"})`);
+    else if (!allowed.includes(String(value))) optionProblems.push(`${at}: ${id}=${String(value)} is not one of ${allowed.join(", ")}`);
   }
-  return problems;
+  return { unavailable: [], optionProblems };
 }
 
 // Shared checks for one concrete entry: -fast slug ban, known ID, driver,
@@ -205,8 +220,8 @@ function checkKnown(entry, catalog, problems) {
   }
   if (catalog) {
     const provider = findProvider(catalog, entry.providerInstanceId);
-    if (!provider || provider.driverKind !== known.driver) {
-      const got = provider?.driverKind ?? "missing";
+    if (provider && provider.driverKind !== known.driver) {
+      const got = provider.driverKind ?? "missing";
       problems.push(
         `${at}: ${known.label} needs a provider instance with the ${known.driver} driver, not "${entry.providerInstanceId}" with driver "${got}"`,
       );
@@ -254,17 +269,26 @@ function checkRoleEntry(role, entry, catalog) {
     return problems;
   }
   if (tier === "worker") {
-    if (entry.model !== "opencode-go/muse-spark-1.3-contributor" && entry.model !== "gpt-6-luna") {
-      problems.push(`${at}: worker roles use opencode-go/muse-spark-1.3-contributor (variant up to xhigh) or the explicit gpt-6-luna reasoningEffort=max fallback only`);
-    }
-    if (entry.model === "gpt-6-luna" && String(entry.options.reasoningEffort) !== "max") {
-      problems.push(`${at}: worker Luna fallback needs reasoningEffort=max (the only xhigh-cap exception)`);
+    const exact = WORKER_EXACT[entry.model];
+    if (!exact) {
+      problems.push(
+        `${at}: worker roles use antigravity/gemini-4-neon thought_level=medium (or exact fallback codex/gpt-6-luna reasoningEffort=max or opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh) only`,
+      );
+    } else if (String(entry.options[exact.option]) !== exact.value) {
+      problems.push(`${at}: worker ${known.label} requires exact ${exact.option}=${exact.value}`);
     }
     return problems;
   }
   if (tier === "execution-fallback") {
-    if (entry.model !== "gpt-6-luna" || String(entry.options.reasoningEffort) !== "max") {
-      problems.push(`${at}: execution-fallback is codex/gpt-6-luna reasoningEffort=max only`);
+    if (entry.model !== "gpt-6-luna" && entry.model !== "opencode-go/muse-spark-1.3-contributor") {
+      problems.push(
+        `${at}: execution-fallback accepts codex/gpt-6-luna reasoningEffort=max then opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh in that order only`,
+      );
+    } else {
+      const exact = WORKER_EXACT[entry.model];
+      if (String(entry.options[exact.option]) !== exact.value) {
+        problems.push(`${at}: execution-fallback ${known.label} requires exact ${exact.option}=${exact.value}`);
+      }
     }
     return problems;
   }
@@ -297,16 +321,6 @@ function checkRole(role, texts, catalog, label) {
   const problems = [];
   const report = (message) => problems.push(`${label}: ${message}`);
   if (!LIST_TIERS.has(role.tier) && texts.length > 1) report("takes one entry, not a list");
-  if (role.tier === "coordinator") {
-    if (texts.length !== 1 || texts[0].trim() !== "coordinator") {
-      report("investigation runs in the current coordinator session; use coordinator, not a child target");
-    }
-    return problems;
-  }
-  if (texts.some((text) => text.trim() === "coordinator")) {
-    report("coordinator is only valid for coordinator-tier roles");
-    return problems;
-  }
   const entries = [];
   for (const text of texts) {
     try {
@@ -324,17 +338,38 @@ function checkRole(role, texts, catalog, label) {
   for (const entry of concrete) {
     for (const problem of checkRoleEntry(role, entry, catalog)) report(problem);
   }
+  const isFallbackList = FALLBACK_LIST_TIERS.has(role.tier);
   const runnable = [];
+  const unavailableProblems = [];
   for (const entry of concrete) {
-    const found = checkTarget(entry, catalog);
-    for (const problem of found) report(problem);
-    if (!found.length) runnable.push(entry);
+    const { unavailable, optionProblems } = checkTarget(entry, catalog);
+    for (const problem of optionProblems) report(problem);
+    if (!isFallbackList) {
+      for (const problem of unavailable) report(problem);
+    } else {
+      unavailableProblems.push(...unavailable);
+    }
+    if (!unavailable.length && !optionProblems.length) runnable.push(entry);
+  }
+  if (isFallbackList && !runnable.length) {
+    for (const problem of unavailableProblems) report(problem);
   }
   if (role.tier === "panel") {
     if (!concrete.length) {
       report("a panel needs one or more explicit panel targets (inherit-parent/auto does not count)");
     } else if (!runnable.length) {
       report("a panel needs at least one dispatchable panel target");
+    }
+  }
+  if (role.tier === "execution-fallback") {
+    if (concrete.length !== 2) {
+      report("execution-fallback needs the ordered pair: gpt-6-luna reasoningEffort=max then opencode-go/muse-spark-1.3-contributor variant=xhigh");
+    } else {
+      const [first, second] = concrete;
+      if (first.model !== "gpt-6-luna" || second.model !== "opencode-go/muse-spark-1.3-contributor") {
+        report("execution-fallback order is gpt-6-luna reasoningEffort=max then opencode-go/muse-spark-1.3-contributor variant=xhigh");
+      }
+      if (!runnable.length) report("execution-fallback needs at least one dispatchable fallback target");
     }
   }
   if (role.tier === "browser-fallback") {
@@ -471,7 +506,7 @@ if (invoked === fileURLToPath(import.meta.url)) {
   if (problems.length) process.exit(1);
   console.log(
     catalog
-      ? "ok: coordinator roles stay in-thread; delegated role targets validate against this T3 catalog"
+      ? "ok: all role targets validate against this T3 catalog"
       : "ok: sheet syntax and role policy valid (live dispatch not checked without a catalog)",
   );
 }
