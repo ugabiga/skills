@@ -17,9 +17,9 @@ Read the existing sheet if present. Preserve unrelated settings and valid explic
 
 ## Select roles
 
-Use `<providerInstanceId>/<modelId> <optionId>=<value>` entries. Split at the first slash. Validate each ID and option against the live catalog with `t3-sheet.mjs`.
+Set `investigation`, `how explorer`, and `why investigators` to `coordinator`. This is in-thread ownership, not a child target; do not select or switch its model. For delegated roles, use `<providerInstanceId>/<modelId> <optionId>=<value>` entries. Split at the first slash. Validate each ID and option against the live catalog with `t3-sheet.mjs`.
 
-Use Claude Opus 5-5 `effort=medium fastMode=false` for general judgment, prose, investigation, architecture, review, and `ui design` roles. Always explicit `fastMode=false`; never a `-fast` slug or `fastMode=true`. Ordinary difficulty adjustment may raise or lower effort up to xhigh. Preserve existing role labels. Independent review means a separate task with the panel's configured perspectives. Confirm every target in the live catalog.
+Use Claude Opus 5-5 `effort=medium fastMode=false` for delegated general judgment, prose, architecture, review, and `ui design` roles. Additional investigation perspectives use that target only when explicitly requested by the user; ordinary investigation remains with the current coordinator. Always explicit `fastMode=false`; never a `-fast` slug or `fastMode=true`. Ordinary difficulty adjustment may raise or lower effort up to xhigh. Preserve existing role labels. Independent review means a separate task with the panel's configured perspectives. Confirm every target in the live catalog.
 
 Review and design panels (`arena runners`, `arena cross-judge pool`, `architect runners`, `interrogate reviewers`) use the ordered heterogeneous pool Claude Opus 5-5 / GPT 6.1 Sol / Gemini 4 Neon at medium by default. Panel seats keep configured medium; ordinary adjustments up to xhigh. Reject Grok and any other requested identity.
 

@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 // The T3 override sheet: one `<role>: <entry>` line per role, or a
-// comma-separated list for a panel or fallback-list role. An entry is
+// comma-separated list for a panel or fallback-list role. Coordinator-tier
+// roles use `coordinator` for in-thread work, never a dispatch target.
+// A delegated entry is
 // `<providerInstanceId>/<modelId>` plus `<optionId>=<value>` pairs, or
 // `inherit-parent` (alias `auto`). An entry maps one to one onto a
 // `delegate_task` target, so this file is the only place the grammar lives:
@@ -16,7 +18,9 @@
 //
 // Personal role policy (mirrors pstack/models.json and the integrated
 // execution policy):
-// - General investigation/design/judgment/prose and ui-design tiers use
+// - Coordinator-tier investigation roles use the literal `coordinator`,
+//   meaning work in the current session, not a child target or model switch.
+// - Delegated design/judgment/prose and ui-design tiers use
 //   Claude Opus 5-5 only: claudeAgent/claude-opus-5-5 effort=<level>
 //   fastMode=false. ALWAYS explicit fastMode=false, never a -fast slug or
 //   fastMode=true. Ordinary difficulty adjustment may raise/lower effort up
@@ -293,6 +297,16 @@ function checkRole(role, texts, catalog, label) {
   const problems = [];
   const report = (message) => problems.push(`${label}: ${message}`);
   if (!LIST_TIERS.has(role.tier) && texts.length > 1) report("takes one entry, not a list");
+  if (role.tier === "coordinator") {
+    if (texts.length !== 1 || texts[0].trim() !== "coordinator") {
+      report("investigation runs in the current coordinator session; use coordinator, not a child target");
+    }
+    return problems;
+  }
+  if (texts.some((text) => text.trim() === "coordinator")) {
+    report("coordinator is only valid for coordinator-tier roles");
+    return problems;
+  }
   const entries = [];
   for (const text of texts) {
     try {
@@ -457,7 +471,7 @@ if (invoked === fileURLToPath(import.meta.url)) {
   if (problems.length) process.exit(1);
   console.log(
     catalog
-      ? "ok: every role line parses and dispatches on this T3"
+      ? "ok: coordinator roles stay in-thread; delegated role targets validate against this T3 catalog"
       : "ok: sheet syntax and role policy valid (live dispatch not checked without a catalog)",
   );
 }

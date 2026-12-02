@@ -2,9 +2,11 @@
 
 This policy is part of the personal pstack customization. Read it before running any pstack workflow, including a directly invoked skill. It overrides bundled model defaults, Task examples, personas, playbooks, and fallback instructions. Keep the original workflows and principles. Apply the flexible delegate roles below to every step. No separately installed TW skill is required.
 
-## Coordinate plans, delegate scoped work
+## Coordinate plans and investigation, delegate scoped work
 
-The main coordinator owns the overall plan, requirements, task DAG, dependencies, decision gates, integration decisions, file and diff review, skill and configuration authoring, documentation, and the final report. Delegates may implement, investigate, design, validate, review, and assist according to their task scope. Actual task permissions decide whether a delegate edits, runs commands, reviews, or assists; no personal rule restricts all delegates to execution-only and no family-only rule decides edit rights.
+Planning and general investigation run in the current coordinator session using its active model. The coordinator reads sources, traces code and release records, compares evidence, and writes the findings directly. Do not dispatch a separate planner or investigator, or switch the coordinator model to a delegated role default.
+
+The main coordinator owns the overall plan, investigation, requirements, task DAG, dependencies, decision gates, integration decisions, file and diff review, skill and configuration authoring, documentation, and the final report. Delegates may implement, investigate, design, validate, review, and assist according to their task scope. Actual task permissions decide whether a delegate edits, runs commands, reviews, or assists; no personal rule restricts all delegates to execution-only and no family-only rule decides edit rights.
 
 Child creation is not forbidden by personal policy. Every child kickoff starts with the absolute `worker.md` common guidance, and actual host and delegated-task restrictions still apply. Never teach a worker to violate a host no-children restriction. When the transport or host forbids children, report the blocker.
 
@@ -19,7 +21,8 @@ Use the provider instance whose driver matches the table. The provider instance 
 | Work | First choice | Fallback order |
 | --- | --- | --- |
 | Coding, tests, emulator actions | OpenCode `opencode-go/muse-spark-1.3-contributor`, `variant=xhigh` | Codex `gpt-6-luna`, `reasoningEffort=max` (explicit service-failure fallback; the only general-xhigh-cap exception) |
-| General investigation, architecture, prose, review, UI design | Claude `claude-opus-5-5`, `effort=medium fastMode=false`, from the model sheet | Adjust effort low..xhigh per difficulty, cap xhigh, always explicit `fastMode=false`; never a `-fast` slug or `fastMode=true` |
+| General investigation | Current coordinator, in-thread | No automatic delegation or model switch |
+| Delegated architecture, prose, review, UI design | Claude `claude-opus-5-5`, `effort=medium fastMode=false`, from the model sheet | Adjust effort low..xhigh per difficulty, cap xhigh, always explicit `fastMode=false`; never a `-fast` slug or `fastMode=true` |
 | Review and design panels | Ordered default pool: Claude Opus 5-5 `effort=medium fastMode=false`, GPT 6.1 Sol `reasoningEffort=medium`, Gemini 4 Neon `thought_level=medium` | Panel seats keep configured medium by default; ordinary adjustments up to xhigh; independent tasks with cross-judge requirements |
 | Browser and computer actions | Codex `gpt-6.1-terra`, `reasoningEffort=medium` | Antigravity `gemini-4-hydrogen`, `thought_level=medium`, then OpenCode `opencode-go/deepseek-v4.1-flash`, `variant=high`, in that order |
 
@@ -31,11 +34,11 @@ Try the next candidate only for an unavailable provider or model, rate limits, q
 
 ## Keep model settings explicit
 
-Read `$XDG_CONFIG_HOME/pstack/models.md`, or `~/.config/pstack/models.md` when XDG_CONFIG_HOME is unset. Existing configuration is optional. With no sheet, general coordinator roles and `ui design` default to Claude Opus 5-5 medium with explicit `fastMode=false`; worker roles default to Muse Spark 1.3 `variant=xhigh`; panels default to the heterogeneous Claude/GPT/Gemini pool; browser defaults to Terra medium with Hydrogen then DeepSeek Flash fallbacks; execution fallback defaults to Luna max. Confirm IDs and options in the live catalog. Report an unavailable required target rather than switching families.
+Read `$XDG_CONFIG_HOME/pstack/models.md`, or `~/.config/pstack/models.md` when XDG_CONFIG_HOME is unset. Existing configuration is optional. With no sheet, `investigation`, `how explorer`, and `why investigators` default to `coordinator`, meaning in-thread work with the current active model rather than a child target. Delegated general roles and `ui design` default to Claude Opus 5-5 medium with explicit `fastMode=false`; worker roles default to Muse Spark 1.3 `variant=xhigh`; panels default to the heterogeneous Claude/GPT/Gemini pool; browser defaults to Terra medium with Hydrogen then DeepSeek Flash fallbacks; execution fallback defaults to Luna max. Confirm IDs and options in the live catalog. The `coordinator` value is valid only for coordinator-tier roles and must never be converted into a delegate_task target. Report an unavailable required delegated target rather than switching families.
 
-A sheet entry has the form `<providerInstanceId>/<modelId> <optionId>=<value>`. Split at the first slash. Role values and panel lists select perspectives for their scope. `models.json` owns the role vocabulary and defaults; scripts, setup, and hooks must agree with it.
+A delegated sheet entry has the form `<providerInstanceId>/<modelId> <optionId>=<value>`. Split at the first slash. Role values and panel lists select perspectives for their scope. `models.json` owns the role vocabulary and defaults; scripts, setup, and hooks must agree with it.
 
-The selected coordinator budget is small, with medium reasoning. Keep pstack entry guidance enabled and announce the matched playbook once. Apply the budget to coordinator targets only. Use the nearest supported coordinator reasoning value when medium is unavailable and disclose it. Use explicit supported targets for every role. Do not use `auto` or `inherit-parent`, which could select the wrong target for the role. User-requested model changes remain subject to this routing unless the user explicitly changes that policy.
+The selected coordinator budget is small, with medium reasoning. Keep pstack entry guidance enabled and announce the matched playbook once. Apply the budget to coordinator targets only. Use the nearest supported coordinator reasoning value when medium is unavailable and disclose it. Planning and investigation remain in-thread. Use explicit supported targets for every delegated role. Do not use `auto` or `inherit-parent`, which could select the wrong target for the role. User-requested model changes remain subject to this routing unless the user explicitly changes that policy.
 
 ## Route UI design through its role
 
@@ -45,7 +48,7 @@ Use the `ui design` model-sheet role for visual composition, layout, typography,
 
 Complete investigation and choose the implementation approach before dispatch. Independent write tasks must own disjoint files or modules. Use `isolation: "worktree"` only when a separate checkout is required and supported by the tool. Let T3 prepare it. Do not create child worktrees in the shell or in the prompt. For a shared checkout, name exact absolute owned paths and preserve all existing user changes.
 
-Delegate an investigation perspective for scope the coordinator has not read. Give parallel investigators disjoint scopes. Do not delegate a question the coordinator has already answered with cited evidence.
+Perform general investigation in-thread even when the coordinator has not read the scope yet. This overrides investigator fan-out in bundled how/why and other investigation playbooks. Delegate an additional investigation perspective only when the user explicitly requests delegation, parallel investigation, or an independent perspective. Such an authorized delegate uses the `judgment and prose` model from the sheet, or the delegated general-role default. Keep its scope bounded; the coordinator still owns the investigation and final synthesis.
 
 Mark each runtime fact the specification depends on as observed or assumed. Before implementation that depends on an assumed fact, dispatch an observation task. It runs only the commands the coordinator names and returns relevant output excerpts with exit codes, without interpretation or changes. The coordinator interprets the result and writes the implementation specification from it.
 

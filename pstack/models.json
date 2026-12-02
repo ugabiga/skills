@@ -52,19 +52,24 @@
       "tier": "worker"
     },
     {
-      "role": "how explorer",
-      "skill": "how",
-      "tier": "default"
-    },
-    {
       "role": "how explainer",
       "skill": "how",
       "tier": "default"
     },
     {
+      "role": "how explorer",
+      "skill": "how",
+      "tier": "coordinator"
+    },
+    {
       "role": "interrogate reviewers",
       "skill": "interrogate",
       "tier": "panel"
+    },
+    {
+      "role": "investigation",
+      "skill": "poteto-mode",
+      "tier": "coordinator"
     },
     {
       "role": "judgment and prose",
@@ -99,7 +104,7 @@
     {
       "role": "why investigators",
       "skill": "why",
-      "tier": "default"
+      "tier": "coordinator"
     },
     {
       "role": "why synthesizer",
@@ -121,6 +126,7 @@
       "antigravity/gemini-4-neon thought_level=medium"
     ],
     "ui-design": "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
-    "worker": "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh"
+    "worker": "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh",
+    "coordinator": "coordinator"
   }
 }

@@ -19,6 +19,7 @@ const REAL_MODELS = JSON.parse(readFileSync(path.resolve(HERE, "../../models.jso
 
 // Small role vocabulary mirroring the real models.json shape.
 const ROLES = [
+  { role: "investigation", tier: "coordinator", skill: "poteto-mode" },
   { role: "feature, refactoring", tier: "worker", skill: "poteto-mode" },
   { role: "judgment and prose", tier: "default", skill: "poteto-mode" },
   { role: "hardest tasks", tier: "default", skill: "poteto-mode", alias: "strongest judgment" },
@@ -29,6 +30,7 @@ const ROLES = [
   { role: "browser and computer fallbacks", tier: "browser-fallback", skill: "poteto-mode" },
 ];
 const DEFAULTS = {
+  coordinator: "coordinator",
   default: "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
   worker: "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh",
   "execution-fallback": "codex/gpt-6-luna reasoningEffort=max",
@@ -248,6 +250,21 @@ describe("catalog option shapes", () => {
 });
 
 describe("role policy", () => {
+  it("keeps investigation in-thread without requiring a child provider", () => {
+    const roles = REAL_MODELS.roles.filter((role) => role.tier === "coordinator");
+    assert.deepEqual(roles.map((role) => role.role).sort(), ["how explorer", "investigation", "why investigators"]);
+    for (const role of roles) {
+      const options = { roles: [role], defaults: REAL_MODELS.tiers, catalog: { providers: [] } };
+      assert.deepEqual(check("", options), []);
+      assert.deepEqual(check(`${role.role}: coordinator`, options), []);
+      for (const target of [CLAUDE, "codex/gpt-6.1-sol reasoningEffort=medium", "auto", "coordinator effort=medium"]) {
+        assert.match(check(`${role.role}: ${target}`, options).join("\n"), /current coordinator session/);
+      }
+      assert.ok(check(`${role.role}: coordinator, coordinator`, options).length);
+    }
+    assert.match(check("feature, refactoring: coordinator").join("\n"), /only valid for coordinator-tier/);
+  });
+
   it("uses Claude general defaults with explicit fastMode=false", () => {
     assert.deepEqual(check(`judgment and prose: ${CLAUDE}`), []);
     assert.deepEqual(check(`ui design: ${CLAUDE}`), []);
@@ -579,7 +596,7 @@ describe("checker CLI", () => {
     writeFileSync(good, `${VALID_SHEET}\n`);
     const passed = runCli([good, catalog]);
     assert.equal(passed.exit, 0);
-    assert.match(passed.stdout, /parses and dispatches/);
+    assert.match(passed.stdout, /coordinator roles stay in-thread; delegated role targets validate/);
   });
 
   it("supports no-catalog mode without claiming dispatch validation", () => {
