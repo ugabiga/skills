@@ -17,3 +17,5 @@ Read the optional shared model sheet at $XDG_CONFIG_HOME/pstack/models.md, or ~/
 General investigation follows upstream delegation. Delegated architecture, prose, review, and UI design use Claude Opus 5-5 medium with explicit fastMode=false. Review panels use the heterogeneous Claude/GPT/Gemini pool as independent tasks with cross-judge requirements. Coding uses Neon medium, then Luna max, then Muse Spark 1.3 xhigh on service failure. Browser work uses Terra with ordered Hydrogen and DeepSeek Flash fallbacks.
 
 Test writing, test execution, and acceptance verification use the verification role (Muse Spark 1.3 xhigh), overriding swarm workers or other caller defaults for those tasks.
+
+The investigation role is coordinator: general investigation runs in the current main session with its active model, without switching to Claude or dispatching an investigator. Other routed roles, including the /how explainer, retain their configured targets.

@@ -96,3 +96,7 @@ Validation: Antigravity reported `gemini-4-neon-medium` for requested `gemini-4-
 User changed tests and verification to OpenCode Muse Spark 1.3 `variant=xhigh` only. Added the `verification` role and tier, with the same missing-role default. Test writing, test execution, and acceptance verification use this role in preference to implementation/swarm defaults; no coding fallback chain applies. Coding and emulator execution remain Neon medium, Luna max, then Muse xhigh. Version advances to `0.15.50-personal.3`.
 
 Coordinator edited and validated directly at user request after canceling the pending delegate (terminal status `interrupted`). Structural guard, live-catalog candidate validation, and whitespace checks passed; personal tests passed 60/60. Logs: `/tmp/pstack-verification-20261202-{verify,tests}.log`.
+
+## 2026-12-02 coordinator model for investigation
+
+Changed only the general `investigation` role to the `coordinator` tier and literal shared-sheet value. It uses the current session/model without a child or model switch. `/how` explorer/explainer, other delegated roles, coding fallback order, and dedicated Muse verification are preserved. Coordinator edited directly at user request. Personal tests 62/62 passed; structural guard, candidate validation against the saved live T3 catalog, and whitespace checks passed. Version `0.15.50-personal.4`.

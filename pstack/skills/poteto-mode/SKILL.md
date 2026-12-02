@@ -93,7 +93,7 @@ Translate playbook steps into T3 `delegate_task` calls with explicit provider, m
 
 **Match the model to the job.** Start from the role's sheet line or `models.json` default, keep its family, and set the level the job needs. The setup budget sets each role's starting level. Panel seats keep their listed medium. Keep coding execution fixed at Neon medium, Luna max, then Muse Spark 1.3 xhigh. Tests and verification always use the dedicated `verification` role, Muse Spark 1.3 xhigh, overriding the calling skill or swarm-worker model for those tasks. Raise or lower other roles for difficulty within their configured limits. No role runs above xhigh except the explicit Luna max service-failure fallback. Claude Opus 5-5 always carries explicit `fastMode=false`; never use a `-fast` slug or `fastMode=true`. If the delegate tool rejects a target, report the error and use only the role's configured ordered fallbacks under the execution policy. Never retry a rejected target or substitute another model without authorization. Report BLOCKED when no configured target works.
 
-General investigation follows the upstream skill. `/how` delegates exploration and explanation in one read-only pass; `/why` answers from the historical record. Do not add coordinator-only investigation restrictions.
+The `investigation` role uses the current coordinator model in-thread. Other investigation workflows follow their skill: `/how` delegates exploration and explanation in one read-only pass; `/why` answers from the historical record. Do not add coordinator-only investigation restrictions.
 
 You own every delegate's work. Review the diff and write your own summary. A second opinion is the same prompt on another vendor's model.
 

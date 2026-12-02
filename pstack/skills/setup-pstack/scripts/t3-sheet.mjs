@@ -17,8 +17,8 @@
 //
 // Personal role policy (mirrors pstack/models.json and the integrated
 // execution policy):
-// - Delegated design/judgment/prose, general investigation (`investigation`,
-//   `how explorer`, `why investigators`), and ui-design tiers use
+// - Delegated design/judgment/prose, investigation explanations (`how explorer`,
+//   `how explainer`, `why investigators`), and ui-design tiers use
 //   Claude Opus 5-5 only: claudeAgent/claude-opus-5-5 effort=<level>
 //   fastMode=false. ALWAYS explicit fastMode=false, never a -fast slug or
 //   fastMode=true. Ordinary difficulty adjustment may raise/lower effort up
@@ -326,6 +326,12 @@ function checkRoleEntry(role, entry, catalog) {
 function checkRole(role, texts, catalog, label) {
   const problems = [];
   const report = (message) => problems.push(`${label}: ${message}`);
+  if (role.tier === "coordinator") {
+    if (texts.length !== 1 || texts[0].trim() !== "coordinator") {
+      report("investigation uses coordinator, the current session model; do not select a delegated model");
+    }
+    return problems;
+  }
   if (!LIST_TIERS.has(role.tier) && texts.length > 1) report("takes one entry, not a list");
   const entries = [];
   for (const text of texts) {

@@ -69,7 +69,7 @@
     {
       "role": "investigation",
       "skill": "poteto-mode",
-      "tier": "default"
+      "tier": "coordinator"
     },
     {
       "role": "judgment and prose",
@@ -135,6 +135,7 @@
     ],
     "ui-design": "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
     "worker": "antigravity/gemini-4-neon thought_level=medium",
-    "verification": "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh"
+    "verification": "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh",
+    "coordinator": "coordinator"
   }
 }

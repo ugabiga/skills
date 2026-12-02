@@ -17,7 +17,7 @@ Read the existing sheet if present. Preserve unrelated settings and valid explic
 
 ## Select roles
 
-General investigation follows the upstream skill, including normal read-only delegation. Use explicit Claude Opus 5-5 `effort=medium fastMode=false` targets for investigation/explanation roles. Use `<providerInstanceId>/<modelId> <optionId>=<value>` entries. Split at the first slash. Validate each ID and option against the live catalog with `t3-sheet.mjs`.
+Set only `investigation` to `coordinator`, meaning the current main session and model with no child dispatch or model switch. Other roles including `how explorer`, `how explainer`, and `why investigators` keep their configured delegated targets. Use explicit Claude Opus 5-5 `effort=medium fastMode=false` targets for investigation/explanation roles. Use `<providerInstanceId>/<modelId> <optionId>=<value>` entries. Split at the first slash. Validate each ID and option against the live catalog with `t3-sheet.mjs`.
 
 Use Claude Opus 5-5 `effort=medium fastMode=false` for delegated general judgment, prose, architecture, review, and `ui design` roles. Normal workflow investigation delegates use that target without a separate user request. Always explicit `fastMode=false`; never a `-fast` slug or `fastMode=true`. Ordinary difficulty adjustment may raise or lower effort up to xhigh. Preserve existing role labels. Independent review means a separate task with the panel's configured perspectives. Confirm every target in the live catalog.
 

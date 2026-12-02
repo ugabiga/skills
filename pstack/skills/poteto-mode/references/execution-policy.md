@@ -6,7 +6,7 @@ Read this policy before any pstack workflow. Keep upstream roles, principles, au
 
 The chat receiving `/poteto-mode` runs the playbook, owns the todo list and direct delegations, reviews every delegate's work, and writes its own final summary. Delegates perform the code-writing and helper tasks the upstream skill assigns, including investigation, explanation, design, and review. Follow each routed skill's responsibilities and read-only requirements.
 
-General investigation follows upstream. `/how` starts one read-only delegate that explores and explains in one pass, then presents its explanation with light edits. `/why` answers from commits, PR discussion, and other records without inventing an investigator fan-out. The investigation playbook traces the code and routes motivation questions through `/why`. Do not impose a coordinator-only investigation tier or require a separate user request for a workflow's normal delegation.
+General investigation follows upstream. `/how` starts one read-only delegate that explores and explains in one pass, then presents its explanation with light edits. `/why` answers from commits, PR discussion, and other records without inventing an investigator fan-out. The investigation playbook traces the code and routes motivation questions through `/why`. The `investigation` role itself is `coordinator`: the active main session investigates directly with its current model, without switching to Claude or launching a separate investigator. This does not change `/how`'s read-only explainer delegate or other explicitly routed roles.
 
 Keep upstream child-creation behavior and the `worker.md` first-line grounding rule. Do not add a personal blanket ban on nested agents. Host restrictions still apply; a host that forbids children cannot be overridden by this skill. All permitted children use T3 and the configured role model.
 
@@ -26,7 +26,8 @@ Read `$XDG_CONFIG_HOME/pstack/models.md`, or `~/.config/pstack/models.md` when u
 | --- | --- | --- |
 | Coding, bug fixes, emulator actions | Antigravity `gemini-4-neon`, `thought_level=medium` | Codex `gpt-6-luna`, `reasoningEffort=max`, then OpenCode `opencode-go/muse-spark-1.3-contributor`, `variant=xhigh` |
 | Tests and verification | OpenCode `opencode-go/muse-spark-1.3-contributor`, `variant=xhigh` | None configured; report service unavailability |
-| Delegated investigation, architecture, prose, review, UI design | Claude `claude-opus-5-5`, `effort=medium fastMode=false` | No unconfigured family change |
+| General investigation (`investigation`) | Current coordinator model, in-thread | No automatic model switch |
+| Delegated explanation, architecture, prose, review, UI design | Claude `claude-opus-5-5`, `effort=medium fastMode=false` | No unconfigured family change |
 | Review and design panels | Claude Opus 5-5 medium `fastMode=false`, GPT 6.1 Sol medium, Gemini 4 Neon medium | Preserve configured independent and cross-judge steps |
 | Browser and computer actions | Codex `gpt-6.1-terra`, `reasoningEffort=medium` | Antigravity `gemini-4-hydrogen`, `thought_level=medium`, then OpenCode `opencode-go/deepseek-v4.1-flash`, `variant=high` |
 

@@ -19,7 +19,7 @@ const REAL_MODELS = JSON.parse(readFileSync(path.resolve(HERE, "../../models.jso
 
 // Small role vocabulary mirroring the real models.json shape.
 const ROLES = [
-  { role: "investigation", tier: "default", skill: "poteto-mode" },
+  { role: "investigation", tier: "coordinator", skill: "poteto-mode" },
   { role: "feature, refactoring", tier: "worker", skill: "poteto-mode" },
   { role: "judgment and prose", tier: "default", skill: "poteto-mode" },
   { role: "hardest tasks", tier: "default", skill: "poteto-mode", alias: "strongest judgment" },
@@ -30,6 +30,7 @@ const ROLES = [
   { role: "browser and computer fallbacks", tier: "browser-fallback", skill: "poteto-mode" },
 ];
 const DEFAULTS = {
+  coordinator: "coordinator",
   default: "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
   worker: "antigravity/gemini-4-neon thought_level=medium",
   "execution-fallback": [
@@ -154,7 +155,7 @@ const FALLBACK_PAIR = [
 ].join(", ");
 
 const VALID_SHEET = [
-  "investigation: " + CLAUDE,
+  "investigation: coordinator",
   "feature, refactoring: " + NEON,
   "judgment and prose: " + CLAUDE,
   "hardest tasks: " + CLAUDE,
@@ -257,14 +258,14 @@ describe("catalog option shapes", () => {
 });
 
 describe("role policy", () => {
-  it("routes investigation roles on the default Claude Opus 5-5 tier and rejects coordinator literals", () => {
+  it("keeps explanation investigator roles on Claude while general investigation uses coordinator", () => {
     const byRole = new Map(REAL_MODELS.roles.map((role) => [role.role, role]));
-    for (const name of ["investigation", "how explorer", "why investigators"]) {
+    for (const name of ["how explorer", "why investigators"]) {
       assert.equal(byRole.get(name)?.tier, "default", `${name} must use default tier`);
     }
-    assert.equal(REAL_MODELS.roles.some((role) => role.tier === "coordinator"), false);
-    assert.equal(REAL_MODELS.tiers.coordinator, undefined);
-    for (const name of ["investigation", "how explorer", "why investigators"]) {
+    assert.equal(REAL_MODELS.roles.filter((role) => role.tier === "coordinator").length, 1);
+    assert.equal(REAL_MODELS.tiers.coordinator, "coordinator");
+    for (const name of ["how explorer", "why investigators"]) {
       const options = { roles: [byRole.get(name)], defaults: REAL_MODELS.tiers, catalog: testCatalog() };
       assert.deepEqual(check("", options), []);
       assert.deepEqual(check(`${name}: ${CLAUDE}`, options), []);
@@ -300,7 +301,7 @@ describe("role policy", () => {
   });
 
   it("rejects inherit aliases on every tier; explicit targets enforce routing", () => {
-    for (const role of ["investigation", "judgment and prose", "ui design", "feature, refactoring", "browser and computer"]) {
+    for (const role of ["judgment and prose", "ui design", "feature, refactoring", "browser and computer"]) {
       for (const entry of ["inherit-parent", "auto"]) {
         assert.match(check(`${role}: ${entry}`).join("\n"), /rejected.*explicit target/);
       }
@@ -637,7 +638,7 @@ describe("real models.json vocabulary", () => {
   it("passes the live shared sheet defaults", () => {
     const catalog = testCatalog();
     const lines = [
-      "investigation: " + CLAUDE,
+      "investigation: coordinator",
       "judgment and prose: " + CLAUDE,
       "feature, refactoring: " + NEON,
       "arena runners: " + PANEL_POOL,
@@ -731,6 +732,24 @@ describe("dedicated verification routing", () => {
       target + ", " + target,
     ]) {
       assert.ok(check("verification: " + entry, options).length, entry);
+    }
+  });
+});
+
+
+describe("current coordinator investigation", () => {
+  const role = REAL_MODELS.roles.find((item) => item.role === "investigation");
+  const options = { roles: [role], defaults: REAL_MODELS.tiers, catalog: { providers: [] } };
+  it("uses the current session without a delegated provider", () => {
+    assert.equal(role.tier, "coordinator");
+    assert.deepEqual(check("investigation: coordinator", options), []);
+    assert.deepEqual(check("", options), []);
+  });
+  it("rejects fixed models and leaves other investigation roles delegated", () => {
+    assert.ok(check("investigation: claudeAgent/claude-opus-5-5 effort=medium fastMode=false", options).length);
+    assert.ok(check("investigation: coordinator, coordinator", options).length);
+    for (const name of ["how explorer", "how explainer", "why investigators"]) {
+      assert.equal(REAL_MODELS.roles.find((item) => item.role === name).tier, "default");
     }
   });
 });
