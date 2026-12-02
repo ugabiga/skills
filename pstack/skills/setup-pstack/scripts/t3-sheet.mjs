@@ -268,6 +268,12 @@ function checkRoleEntry(role, entry, catalog) {
     }
     return problems;
   }
+  if (tier === "verification") {
+    if (entry.model !== "opencode-go/muse-spark-1.3-contributor" || entry.options.variant !== "xhigh") {
+      problems.push(`${at}: verification uses opencode-go/muse-spark-1.3-contributor variant=xhigh only`);
+    }
+    return problems;
+  }
   if (tier === "worker") {
     const exact = WORKER_EXACT[entry.model];
     if (!exact) {

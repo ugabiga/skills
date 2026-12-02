@@ -23,7 +23,9 @@ Use Claude Opus 5-5 `effort=medium fastMode=false` for delegated general judgmen
 
 Review and design panels (`arena runners`, `arena cross-judge pool`, `architect runners`, `interrogate reviewers`) use the ordered heterogeneous pool Claude Opus 5-5 / GPT 6.1 Sol / Gemini 4 Neon at medium by default. Panel seats keep configured medium; ordinary adjustments up to xhigh. Reject Grok and any other requested identity.
 
-Coding, test, verification, and emulator entries (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `swarm workers`) use Antigravity Neon `thought_level=medium`. The `execution fallback` role is an ordered list: Codex Luna `reasoningEffort=max`, then OpenCode Muse Spark 1.3 `variant=xhigh`. These execution levels are fixed; use fallbacks for service unavailability, not implementation failures.
+Coding and emulator entries (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `swarm workers`) use Antigravity Neon `thought_level=medium`. The `execution fallback` role is an ordered list: Codex Luna `reasoningEffort=max`, then OpenCode Muse Spark 1.3 `variant=xhigh`. These execution levels are fixed; use fallbacks for service unavailability, not implementation failures.
+
+The dedicated `verification` role uses OpenCode Muse Spark 1.3 `variant=xhigh` only. All test writing, test runs, and acceptance verification read this role instead of the implementation or swarm worker default. No fallback is configured for verification; report unavailability.
 
 Browser and computer entries use Codex Terra `reasoningEffort=medium` first; ordered fallbacks are Antigravity Hydrogen `thought_level=medium` then OpenCode DeepSeek V4.1 Flash `variant=high`. The `browser and computer` role owns the Terra target; `browser and computer fallbacks` owns the ordered Hydrogen-then-DeepSeek list. Never add Grok or an inherited-parent fallback.
 

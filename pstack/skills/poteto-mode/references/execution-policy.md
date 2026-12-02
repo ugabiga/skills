@@ -24,10 +24,13 @@ Read `$XDG_CONFIG_HOME/pstack/models.md`, or `~/.config/pstack/models.md` when u
 
 | Work | First choice | Ordered service-failure fallbacks |
 | --- | --- | --- |
-| Coding, bug fixes, tests, verification, emulator actions | Antigravity `gemini-4-neon`, `thought_level=medium` | Codex `gpt-6-luna`, `reasoningEffort=max`, then OpenCode `opencode-go/muse-spark-1.3-contributor`, `variant=xhigh` |
+| Coding, bug fixes, emulator actions | Antigravity `gemini-4-neon`, `thought_level=medium` | Codex `gpt-6-luna`, `reasoningEffort=max`, then OpenCode `opencode-go/muse-spark-1.3-contributor`, `variant=xhigh` |
+| Tests and verification | OpenCode `opencode-go/muse-spark-1.3-contributor`, `variant=xhigh` | None configured; report service unavailability |
 | Delegated investigation, architecture, prose, review, UI design | Claude `claude-opus-5-5`, `effort=medium fastMode=false` | No unconfigured family change |
 | Review and design panels | Claude Opus 5-5 medium `fastMode=false`, GPT 6.1 Sol medium, Gemini 4 Neon medium | Preserve configured independent and cross-judge steps |
 | Browser and computer actions | Codex `gpt-6.1-terra`, `reasoningEffort=medium` | Antigravity `gemini-4-hydrogen`, `thought_level=medium`, then OpenCode `opencode-go/deepseek-v4.1-flash`, `variant=high` |
+
+Test and verification tasks always use the dedicated `verification` role, Muse Spark 1.3 `variant=xhigh`, including test writing, regression tests, harness runs, and acceptance checks. This role takes precedence over `swarm workers` and other calling-skill model defaults for test/verification work; do not use the coding fallback chain for it. Keep implementation and verification as separate task scopes when their models differ.
 
 The worker role starts at Neon medium. Its `execution fallback` list is exactly Luna max followed by Muse Spark 1.3 xhigh. Keep these execution levels fixed. Try the next target only for unavailable provider/model, quota, rate limits, or service failure. A failed implementation check is a fresh fix round on the current eligible target, not grounds for silently changing model. If all configured targets fail, report BLOCKED. Never run duplicate accepted tasks.
 

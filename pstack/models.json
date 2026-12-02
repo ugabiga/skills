@@ -110,6 +110,11 @@
       "role": "why synthesizer",
       "skill": "why",
       "tier": "default"
+    },
+    {
+      "role": "verification",
+      "skill": "poteto-mode",
+      "tier": "verification"
     }
   ],
   "tiers": {
@@ -129,6 +134,7 @@
       "antigravity/gemini-4-neon thought_level=medium"
     ],
     "ui-design": "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
-    "worker": "antigravity/gemini-4-neon thought_level=medium"
+    "worker": "antigravity/gemini-4-neon thought_level=medium",
+    "verification": "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh"
   }
 }

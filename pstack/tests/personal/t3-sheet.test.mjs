@@ -708,3 +708,29 @@ describe("checker CLI", () => {
     assert.equal(runCli([bad]).exit, 1);
   });
 });
+
+
+describe("dedicated verification routing", () => {
+  const roles = [{ role: "verification", skill: "poteto-mode", tier: "verification" }];
+  const target = "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh";
+  const options = { roles, defaults: { verification: target }, catalog: testCatalog() };
+
+  it("uses Muse xhigh for an explicit target and an omitted role", () => {
+    assert.deepEqual(check("verification: " + target, options), []);
+    assert.deepEqual(check("", options), []);
+    assert.equal(REAL_MODELS.roles.find((role) => role.role === "verification").tier, "verification");
+    assert.equal(REAL_MODELS.tiers.verification, target);
+  });
+
+  it("rejects implementation models, reduced reasoning, inheritance and lists", () => {
+    for (const entry of [
+      "antigravity/gemini-4-neon thought_level=medium",
+      "codex/gpt-6-luna reasoningEffort=max",
+      "opencode/opencode-go/muse-spark-1.3-contributor variant=medium",
+      "auto",
+      target + ", " + target,
+    ]) {
+      assert.ok(check("verification: " + entry, options).length, entry);
+    }
+  });
+});

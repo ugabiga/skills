@@ -90,3 +90,9 @@ At the user's request, restored upstream general investigation, delegate duties,
 Execution routing for coding, bugs, tests, verification, and emulator work is now Antigravity `gemini-4-neon thought_level=medium`, then Codex `gpt-6-luna reasoningEffort=max`, then OpenCode `opencode-go/muse-spark-1.3-contributor variant=xhigh` for service failures, with fixed execution reasoning levels. Other delegated general, panel, UI, and browser routes remain unchanged. Versions advance consistently to `0.15.50-personal.2` for installation refresh. The model sheet checker and personal regression tests are updated alongside the source policy.
 
 Validation: Antigravity reported `gemini-4-neon-medium` for requested `gemini-4-neon` with `thought_level=medium`. Personal tests passed 58/58, structural guard passed, and the candidate sheet passed the current live T3 catalog. Coordinator reviewed the actual validator diff and logs. The sole full-diff whitespace issue was an extra EOF blank line in coordinator-authored persona cleanup and was removed before commit. Statechart runtime was unchanged and not retested. Logs: `/tmp/pstack-routing-20261202-{verify,tests,sheet,diffcheck}.log`.
+
+## 2026-12-02 dedicated Muse verification role
+
+User changed tests and verification to OpenCode Muse Spark 1.3 `variant=xhigh` only. Added the `verification` role and tier, with the same missing-role default. Test writing, test execution, and acceptance verification use this role in preference to implementation/swarm defaults; no coding fallback chain applies. Coding and emulator execution remain Neon medium, Luna max, then Muse xhigh. Version advances to `0.15.50-personal.3`.
+
+Coordinator edited and validated directly at user request after canceling the pending delegate (terminal status `interrupted`). Structural guard, live-catalog candidate validation, and whitespace checks passed; personal tests passed 60/60. Logs: `/tmp/pstack-verification-20261202-{verify,tests}.log`.

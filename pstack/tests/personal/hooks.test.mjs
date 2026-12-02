@@ -184,6 +184,7 @@ describe("session-start hook", () => {
   it("emits Neon > Luna > Muse routing and restored upstream investigation guidance", () => {
     for (const phrase of [
       "Follow upstream coordinator and delegate roles",
+      "Tests and verification always use the dedicated verification role: OpenCode Muse Spark 1.3 variant=xhigh",
       "General investigation follows upstream delegation",
       "Claude Opus 5-5 effort=medium fastMode=false",
       "Antigravity Neon thought_level=medium, then Codex Luna reasoningEffort=max, then OpenCode Muse Spark 1.3 variant=xhigh",
