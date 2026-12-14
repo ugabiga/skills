@@ -100,3 +100,9 @@ Coordinator edited and validated directly at user request after canceling the pe
 ## 2026-12-02 coordinator model for investigation
 
 Changed only the general `investigation` role to the `coordinator` tier and literal shared-sheet value. It uses the current session/model without a child or model switch. `/how` explorer/explainer, other delegated roles, coding fallback order, and dedicated Muse verification are preserved. Coordinator edited directly at user request. Personal tests 62/62 passed; structural guard, candidate validation against the saved live T3 catalog, and whitespace checks passed. Version `0.15.50-personal.4`.
+
+## 2026-12-15 upstream 0.15.51 merge
+
+Merged `upstream/main` at `ff7fef5` (pstack `0.15.51`, commit `aa9d1df`) into `t3/update-skills`. Retained upstream `/no-prose` skill, `/reframe` recipe addition, README and guide updates, and updated `eval.md` playbook controls (baseline piloting, `k >= 2` trials, deterministic grading before cross-vendor judging, swapped-order pairwise judging with verbosity-bias checks, transcript adherence and contamination audits, and blinded baseline-vs-variant pairs). Preserved the personal T3 judgment model (`claudeAgent/claude-opus-5-5 effort=medium fastMode=false`) and no-polling rule in `eval.md` step 4. Added the integrated personal execution-policy entry to `pstack/skills/no-prose/SKILL.md`. Updated all four plugin manifests and `.claude-plugin/marketplace.json` to `0.15.51-personal.1`.
+
+Validation: `node pstack/scripts/verify-personal.mjs` exited 0; `node --test pstack/tests/personal/*.test.mjs` passed 62/62; `git diff --check` passed.
