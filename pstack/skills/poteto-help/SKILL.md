@@ -40,7 +40,7 @@ When the model rule is missing and it matters, ask whether the user wants to pic
 
 This is Cursor original pstack with integrated personal T3 model routing. Use the personal `skills` marketplace and `pstack` package. Follow [personal maintenance](https://github.com/ugabiga/skills/blob/main/PERSONAL.md) for host installation and updating the fork. The plugin name is pstack and the marketplace name is skills.
 
-Run setup-pstack to validate role model choices against the live T3 catalog. General investigation, design, prose, review, and UI design use Claude Opus 5-5 medium with explicit `fastMode=false` and difficulty adjustments up to xhigh. Coding, tests, and emulator work use Muse Spark 1.3 with the explicit Luna max service-failure fallback. Review panels use the heterogeneous Claude/GPT/Gemini pool. Browser and computer work uses Terra first with ordered Hydrogen then DeepSeek Flash fallbacks. The policy is bundled; a separately installed TW skill is not required.
+Run setup-pstack to validate role model choices against the live T3 catalog. General investigation, design, prose, review, and UI design use Claude Opus 5-5 medium with explicit `fastMode=false` and difficulty adjustments up to xhigh. Coding, tests, verification, browser, and mobile device UI work use the `worker-public` pool: Muse Spark 1.3 xhigh, then SubQ Savant 1.4 max, then Muse Ember 1.1 max. Computer work uses the `worker-private` pool: Hydrogen medium, then Antigravity Claude Sonnet 5-5 medium, then Luna high. Review panels use the heterogeneous Claude/GPT/Gemini pool. The policy is bundled; a separately installed TW skill is not required.
 
 Start new substantive tasks with poteto-mode. The installed session hook provides entry guidance unless the optional model sheet records `session hook: off`. Direct skill calls still load the personal policy.
 
@@ -138,7 +138,7 @@ Principles are one-rule skills that `/poteto-mode` reads and cites in its replie
 | The mode stopped applying after a few turns | It was started with Enter. Start it as a Custom Mode, or start each task with `/poteto-mode`. |
 | A question got treated as the next step of the last task | Say "new task", or say the turn doesn't need the mode. |
 | A new model choice had no effect | The rule from `/setup-pstack` applies to new chats. Start one. |
-| Runs cost more than expected | Coordinator budget applies to delegate perspectives; ordinary reasoning adjusts up to xhigh and only the explicit Luna max fallback exceeds it. |
+| Runs cost more than expected | Coordinator budget applies to delegate perspectives; ordinary reasoning adjusts up to xhigh and only the `worker-public` SubQ and Ember max entries exceed it. |
 | A skill didn't load on its own | Only `/setup-pstack` loads from the user's words. The others load when the user types them or when `/poteto-mode` runs them, and it doesn't run every skill. |
 | Parallel agents overwrote each other | Give writers disjoint ownership and use T3-owned worktree isolation when a separate checkout is needed. |
 | An overnight run moved but finished nothing | `schedule_task` needs a check that can pass or fail, not a duration. See [guide page 7](../../docs/guide/07-overnight.md). |

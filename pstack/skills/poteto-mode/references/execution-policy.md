@@ -22,20 +22,22 @@ Dispatch independent work asynchronously and follow the returned completion inst
 
 Read `$XDG_CONFIG_HOME/pstack/models.md`, or `~/.config/pstack/models.md` when unset. `models.json` owns the role vocabulary and missing-role defaults. Entries name explicit provider/model targets and supported options, split at the first slash. Validate a candidate against the live catalog before replacing the shared sheet. Do not silently use `auto`, `inherit-parent`, or an unspecified model.
 
-| Work | First choice | Ordered service-failure fallbacks |
+Two ordered worker pools carry all execution. The first entry is primary; later entries are service-failure fallbacks in order.
+
+| Pool | Ordered targets | Work |
 | --- | --- | --- |
-| Coding, bug fixes, emulator actions | Antigravity `gemini-4-neon`, `thought_level=medium` | Codex `gpt-6-luna`, `reasoningEffort=max`, then OpenCode `opencode-go/muse-spark-1.3-contributor`, `variant=xhigh` |
-| Tests and verification | OpenCode `opencode-go/muse-spark-1.3-contributor`, `variant=xhigh` | None configured; report service unavailability |
+| `worker-public` | OpenCode `opencode-go/muse-spark-1.3-contributor` `variant=xhigh` > `opencode-go/subq-savant-1.4-free` `variant=max` > `opencode-go/muse-ember-1.1-free` `variant=max` | Coding, bug fixes, swarm workers, test writing and runs, acceptance verification, browser actions, mobile device (emulator/simulator) UI actions |
+| `worker-private` | Antigravity `gemini-4-hydrogen` `thought_level=medium` > Antigravity `claude-sonnet-5-5` `thought_level=medium` > Codex `gpt-6-luna` `reasoningEffort=high` | Computer (desktop app) actions |
+
+| Other work | Target | Fallbacks |
+| --- | --- | --- |
 | General investigation (`investigation`) | Current coordinator model, in-thread | No automatic model switch |
 | Delegated explanation, architecture, prose, review, UI design | Claude `claude-opus-5-5`, `effort=medium fastMode=false` | No unconfigured family change |
 | Review and design panels | Claude Opus 5-5 medium `fastMode=false`, GPT 6.1 Sol medium, Gemini 4 Neon medium | Preserve configured independent and cross-judge steps |
-| Browser and computer actions | Codex `gpt-6.1-terra`, `reasoningEffort=medium` | Antigravity `gemini-4-hydrogen`, `thought_level=medium`, then OpenCode `opencode-go/deepseek-v4.1-flash`, `variant=high` |
 
-Test and verification tasks always use the dedicated `verification` role, Muse Spark 1.3 `variant=xhigh`, including test writing, regression tests, harness runs, and acceptance checks. This role takes precedence over `swarm workers` and other calling-skill model defaults for test/verification work; do not use the coding fallback chain for it. Keep implementation and verification as separate task scopes when their models differ.
+Calling-skill defaults such as `swarm workers` resolve to `worker-public`. Keep implementation and verification as separate task scopes; both use `worker-public`. Pool levels are fixed. Try the next target only for unavailable provider/model, quota, rate limits, or service failure. Do not skip an `opencode-go/*` fallback by assuming it shares a plan or quota; attempt each in order. A failed implementation check is a fresh fix round on the current eligible target, not grounds for silently changing model. If all targets in a pool fail, report BLOCKED. Never run duplicate accepted tasks.
 
-The worker role starts at Neon medium. Its `execution fallback` list is exactly Luna max followed by Muse Spark 1.3 xhigh. Keep these execution levels fixed. Try the next target only for unavailable provider/model, quota, rate limits, or service failure. A failed implementation check is a fresh fix round on the current eligible target, not grounds for silently changing model. If all configured targets fail, report BLOCKED. Never run duplicate accepted tasks.
-
-Other roles retain upstream difficulty adjustment within their configured family up to xhigh; panel seats keep their configured medium by default. Luna max in worker/execution-fallback roles is the only above-xhigh exception. Claude Opus always has explicit `fastMode=false`, never a `-fast` slug. Grok is excluded from all roles and fallbacks. Browser fallback order is unchanged; DeepSeek Flash high is its supported under-cap default.
+Other roles retain upstream difficulty adjustment within their configured family up to xhigh; panel seats keep their configured medium by default. SubQ Savant 1.4 max and Muse Ember 1.1 max in `worker-public` are the only above-xhigh exceptions. Claude Opus always has explicit `fastMode=false`, never a `-fast` slug. Grok is excluded from all roles and fallbacks.
 
 The selected coordinator budget remains small with medium reasoning. This does not change the fixed execution levels or switch the active coordinator model. Keep entry guidance enabled. UI visual composition, layout, typography, colors, and interaction presentation use the `ui design` role.
 
@@ -75,7 +77,7 @@ After creating, taking over, or pushing to a PR, the next call is `link_pull_req
 
 On Codex, read poteto-mode/SKILL.md in full in a shell call of its own with `max_output_tokens: 10000`; repeat if truncated. Plugin paths come from the actual installed or supplied plugin root. Never search Cursor caches or choose a different version by guessing.
 
-The host manifests load this plugin's session-start hook. It reads the shared model sheet, honoring `session hook: off`; missing or unreadable sheets keep guidance on. Only the shared `pstack/models.md` path is read; per-host fallback sheets are not used. Reconfiguration preserves an existing sheet and never silently lowers worker routing. Validate candidates with this plugin's `skills/setup-pstack/scripts/t3-sheet.mjs` against the live catalog before writing them. `models.json` owns the role vocabulary and defaults; scripts, setup, and hooks must agree with it.
+The host manifests load this plugin's session-start hook. It reads the shared model sheet, honoring `session hook: off`; missing or unreadable sheets keep guidance on. Only the shared `pstack/models.md` path is read; per-host fallback sheets are not used. Reconfiguration preserves an existing sheet and never silently lowers worker pool routing. Validate candidates with this plugin's `skills/setup-pstack/scripts/t3-sheet.mjs` against the live catalog before writing them. `models.json` owns the role vocabulary and defaults; scripts, setup, and hooks must agree with it.
 
 If T3 tools are not exposed, try the known orchestrator_capabilities tool once. When ACP provides T3_ACP_MCP_NODE, use the supported T3 transport, not a model CLI substitute:
 

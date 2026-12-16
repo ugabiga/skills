@@ -20,34 +20,34 @@ const REAL_MODELS = JSON.parse(readFileSync(path.resolve(HERE, "../../models.jso
 // Small role vocabulary mirroring the real models.json shape.
 const ROLES = [
   { role: "investigation", tier: "coordinator", skill: "poteto-mode" },
-  { role: "feature, refactoring", tier: "worker", skill: "poteto-mode" },
   { role: "judgment and prose", tier: "default", skill: "poteto-mode" },
   { role: "hardest tasks", tier: "default", skill: "poteto-mode", alias: "strongest judgment" },
   { role: "arena runners", tier: "panel", skill: "arena" },
   { role: "ui design", tier: "ui-design", skill: "poteto-mode" },
-  { role: "execution fallback", tier: "execution-fallback", skill: "poteto-mode" },
-  { role: "browser and computer", tier: "browser", skill: "poteto-mode" },
-  { role: "browser and computer fallbacks", tier: "browser-fallback", skill: "poteto-mode" },
+  { role: "worker-public", tier: "worker-public", skill: "poteto-mode" },
+  { role: "worker-private", tier: "worker-private", skill: "poteto-mode" },
 ];
+const MUSE = "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh";
+const SUBQ = "opencode/opencode-go/subq-savant-1.4-free variant=max";
+const EMBER = "opencode/opencode-go/muse-ember-1.1-free variant=max";
+const HYDROGEN = "antigravity/gemini-4-hydrogen thought_level=medium";
+const SONNET = "antigravity/claude-sonnet-5-5 thought_level=medium";
+const LUNA = "codex/gpt-6-luna reasoningEffort=high";
+const PUBLIC_LIST = [MUSE, SUBQ, EMBER];
+const PRIVATE_LIST = [HYDROGEN, SONNET, LUNA];
+const PUBLIC = PUBLIC_LIST.join(", ");
+const PRIVATE = PRIVATE_LIST.join(", ");
 const DEFAULTS = {
   coordinator: "coordinator",
   default: "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
-  worker: "antigravity/gemini-4-neon thought_level=medium",
-  "execution-fallback": [
-    "codex/gpt-6-luna reasoningEffort=max",
-    "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh",
-  ],
   panel: [
     "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
     "codex/gpt-6.1-sol reasoningEffort=medium",
     "antigravity/gemini-4-neon thought_level=medium",
   ],
-  browser: "codex/gpt-6.1-terra reasoningEffort=medium",
-  "browser-fallback": [
-    "antigravity/gemini-4-hydrogen thought_level=medium",
-    "opencode/opencode-go/deepseek-v4.1-flash variant=high",
-  ],
   "ui-design": "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
+  "worker-public": PUBLIC_LIST,
+  "worker-private": PRIVATE_LIST,
 };
 
 // Saved-snapshot-shaped catalog exercising every supported option form:
@@ -61,6 +61,8 @@ function testCatalog() {
         canRunChildTask: true, canRunCrossProviderChildTask: true,
         models: [
           { id: "opencode-go/muse-spark-1.3-contributor", options: [{ id: "variant", values: ["minimal", "low", "medium", "high", "xhigh"] }] },
+          { id: "opencode-go/subq-savant-1.4-free", options: [{ id: "variant", values: ["low", "high", "max"] }] },
+          { id: "opencode-go/muse-ember-1.1-free", options: [{ id: "variant", values: ["minimal", "low", "medium", "high", "xhigh", "max"] }] },
           { id: "opencode-go/deepseek-v4.1-flash", options: [{ id: "variant", values: ["low", "high", "max"] }] },
           { id: "opencode-go/beam-free", options: [{ id: "variant", values: ["low", "medium", "high", "xhigh", "max"] }] },
           { id: "opencode-go/muse-spark-1.2-contributor", options: [{ id: "variant", values: ["low", "medium", "high", "xhigh"] }] },
@@ -116,6 +118,7 @@ function testCatalog() {
         models: [
           { id: "gemini-4-neon", options: [{ id: "thought_level", values: ["low", "medium", "high", "xhigh"] }] },
           { id: "gemini-4-hydrogen", options: [{ id: "thought_level", values: ["low", "medium", "high", "xhigh"] }] },
+          { id: "claude-sonnet-5-5", options: [{ id: "thought_level", values: ["low", "medium", "high"] }] },
         ],
       },
       {
@@ -140,30 +143,20 @@ function testCatalog() {
 }
 
 const CLAUDE = "claudeAgent/claude-opus-5-5 effort=medium fastMode=false";
-const NEON = "antigravity/gemini-4-neon thought_level=medium";
-const LUNA = "codex/gpt-6-luna reasoningEffort=max";
-const MUSE = "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh";
-const EXEC_FALLBACK_PAIR = [LUNA, MUSE].join(", ");
 const PANEL_POOL = [
   "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
   "codex/gpt-6.1-sol reasoningEffort=medium",
   "antigravity/gemini-4-neon thought_level=medium",
 ].join(", ");
-const FALLBACK_PAIR = [
-  "antigravity/gemini-4-hydrogen thought_level=medium",
-  "opencode/opencode-go/deepseek-v4.1-flash variant=high",
-].join(", ");
 
 const VALID_SHEET = [
   "investigation: coordinator",
-  "feature, refactoring: " + NEON,
   "judgment and prose: " + CLAUDE,
   "hardest tasks: " + CLAUDE,
   "arena runners: " + PANEL_POOL,
   "ui design: " + CLAUDE,
-  "execution fallback: " + EXEC_FALLBACK_PAIR,
-  "browser and computer: codex/gpt-6.1-terra reasoningEffort=medium",
-  "browser and computer fallbacks: " + FALLBACK_PAIR,
+  "worker-public: " + PUBLIC,
+  "worker-private: " + PRIVATE,
   "session hook: on",
 ].join("\n");
 
@@ -271,7 +264,7 @@ describe("role policy", () => {
       assert.deepEqual(check(`${name}: ${CLAUDE}`, options), []);
       assert.match(check(`${name}: coordinator`, options).join("\n"), /providerInstanceId/);
     }
-    assert.match(check("feature, refactoring: coordinator").join("\n"), /providerInstanceId/);
+    assert.match(check("worker-public: coordinator").join("\n"), /providerInstanceId/);
   });
 
   it("uses Claude general defaults with explicit fastMode=false", () => {
@@ -301,14 +294,14 @@ describe("role policy", () => {
   });
 
   it("rejects inherit aliases on every tier; explicit targets enforce routing", () => {
-    for (const role of ["judgment and prose", "ui design", "feature, refactoring", "browser and computer"]) {
+    for (const role of ["judgment and prose", "ui design"]) {
       for (const entry of ["inherit-parent", "auto"]) {
         assert.match(check(`${role}: ${entry}`).join("\n"), /rejected.*explicit target/);
       }
     }
-    assert.match(check("execution fallback: auto, " + MUSE).join("\n"), /rejected.*explicit target/);
+    assert.match(check(`worker-public: auto, ${SUBQ}, ${EMBER}`).join("\n"), /rejected.*explicit target/);
+    assert.match(check(`worker-private: auto, ${SONNET}, ${LUNA}`).join("\n"), /rejected.*explicit target/);
     assert.match(check("arena runners: auto").join("\n"), /rejected.*explicit target|one or more explicit/);
-    assert.match(check("browser and computer fallbacks: auto, " + FALLBACK_PAIR).join("\n"), /rejected.*explicit target/);
   });
 
   it("rejects Grok and wrong requested identities on general and panel roles", () => {
@@ -316,7 +309,7 @@ describe("role policy", () => {
     assert.match(check("judgment and prose: codex/gpt-6.1-sol reasoningEffort=medium").join("\n"), /claude-opus-5-5 only/);
     assert.match(check("ui design: codex/gpt-6.1-sol reasoningEffort=medium").join("\n"), /claude-opus-5-5 only/);
     assert.match(check("arena runners: grok/grok-4.7 reasoningEffort=high").join("\n"), /Grok is excluded/);
-    assert.match(check("arena runners: codex/gpt-6.1-terra reasoningEffort=medium").join("\n"), /panels accept/);
+    assert.match(check("arena runners: codex/gpt-6.1-terra reasoningEffort=medium").join("\n"), /not an allowed model|panels accept/);
     assert.match(check("arena runners: opencode/opencode-go/beam-free variant=max").join("\n"), /not an allowed model|panels accept/);
   });
 
@@ -327,216 +320,103 @@ describe("role policy", () => {
     assert.match(check("arena runners: auto").join("\n"), /rejected|one or more explicit/);
   });
 
-  it("accepts worker Neon medium and exact Luna max / Muse xhigh fallbacks only", () => {
-    assert.deepEqual(check(`feature, refactoring: ${NEON}`), []);
-    assert.deepEqual(check(`feature, refactoring: ${LUNA}`), []);
-    assert.deepEqual(check(`feature, refactoring: ${MUSE}`), []);
-    assert.match(check("feature, refactoring: antigravity/gemini-4-neon thought_level=high").join("\n"), /exact thought_level=medium/);
-    assert.match(check("feature, refactoring: antigravity/gemini-4-neon thought_level=low").join("\n"), /exact thought_level=medium/);
-    assert.match(check("feature, refactoring: antigravity/gemini-4-neon").join("\n"), /exact thought_level=medium/);
-    assert.match(check("feature, refactoring: codex/gpt-6-luna reasoningEffort=high").join("\n"), /reasoningEffort=max/);
-    assert.match(check("feature, refactoring: codex/gpt-6-luna").join("\n"), /reasoningEffort=max/);
-    assert.match(check("feature, refactoring: opencode/opencode-go/muse-spark-1.3-contributor variant=medium").join("\n"), /exact variant=xhigh/);
-    assert.match(check("feature, refactoring: opencode/opencode-go/muse-spark-1.3-contributor variant=high").join("\n"), /exact variant=xhigh/);
-    assert.match(check("feature, refactoring: opencode/opencode-go/muse-spark-1.3-contributor").join("\n"), /exact variant=xhigh/);
-    assert.match(check(`feature, refactoring: ${NEON}, ${LUNA}`).join("\n"), /one entry, not a list/);
-    assert.match(check("feature, refactoring: codex/gpt-6.1-sol reasoningEffort=medium").join("\n"), /worker roles use/);
-    assert.match(check("feature, refactoring: claudeAgent/claude-opus-5-5 effort=medium fastMode=false").join("\n"), /worker roles use/);
-    assert.match(check("feature, refactoring: grok/grok-4.7 reasoningEffort=high").join("\n"), /Grok is excluded/);
+  it("accepts exactly the ordered worker-public pool", () => {
+    assert.deepEqual(check(`worker-public: ${PUBLIC}`), []);
+    assert.match(check(`worker-public: ${MUSE}`).join("\n"), /full ordered list/);
+    assert.match(check(`worker-public: ${MUSE}, ${SUBQ}`).join("\n"), /full ordered list/);
+    assert.match(check(`worker-public: ${SUBQ}, ${MUSE}, ${EMBER}`).join("\n"), /order is/);
+    assert.match(check(`worker-public: ${MUSE}, ${MUSE}, ${EMBER}`).join("\n"), /same target twice|order is/);
+    assert.match(check(`worker-public: opencode/opencode-go/muse-spark-1.3-contributor variant=high, ${SUBQ}, ${EMBER}`).join("\n"), /exact variant=xhigh/);
+    assert.match(check(`worker-public: ${MUSE}, opencode/opencode-go/subq-savant-1.4-free variant=high, ${EMBER}`).join("\n"), /exact variant=max/);
+    assert.match(check(`worker-public: ${MUSE}, ${SUBQ}, opencode/opencode-go/muse-ember-1.1-free`).join("\n"), /exact variant=max/);
+    assert.match(check(`worker-public: ${MUSE}, ${SUBQ}, ${HYDROGEN}`).join("\n"), /worker-public accepts/);
+    assert.match(check(`worker-public: ${MUSE}, ${SUBQ}, grok/grok-4.7 reasoningEffort=high`).join("\n"), /Grok is excluded/);
   });
 
-  it("restricts execution-fallback to the ordered Luna max then Muse xhigh list", () => {
-    assert.deepEqual(check(`execution fallback: ${EXEC_FALLBACK_PAIR}`), []);
-    assert.match(check(`execution fallback: ${MUSE}, ${LUNA}`).join("\n"), /order is/);
-    assert.match(check(`execution fallback: ${LUNA}`).join("\n"), /ordered pair/);
-    assert.match(check(`execution fallback: ${MUSE}`).join("\n"), /ordered pair/);
-    assert.match(check(`execution fallback: ${LUNA}, ${LUNA}`).join("\n"), /same target twice|order is/);
-    assert.match(check(`execution fallback: ${MUSE}, ${MUSE}`).join("\n"), /same target twice|order is/);
-    assert.match(check(`execution fallback: ${LUNA}, ${MUSE}, ${NEON}`).join("\n"), /ordered pair|execution-fallback accepts/);
-    assert.match(check(`execution fallback: codex/gpt-6-luna reasoningEffort=high, ${MUSE}`).join("\n"), /reasoningEffort=max/);
-    assert.match(check(`execution fallback: ${LUNA}, opencode/opencode-go/muse-spark-1.3-contributor variant=high`).join("\n"), /exact variant=xhigh/);
-    assert.match(check(`execution fallback: ${LUNA}, opencode/opencode-go/muse-spark-1.3-contributor`).join("\n"), /exact variant=xhigh/);
-    assert.match(check(`execution fallback: ${NEON}, ${MUSE}`).join("\n"), /execution-fallback accepts|order is/);
+  it("accepts exactly the ordered worker-private pool", () => {
+    assert.deepEqual(check(`worker-private: ${PRIVATE}`), []);
+    assert.match(check(`worker-private: ${HYDROGEN}`).join("\n"), /full ordered list/);
+    assert.match(check(`worker-private: ${LUNA}, ${SONNET}, ${HYDROGEN}`).join("\n"), /order is/);
+    assert.match(check(`worker-private: antigravity/gemini-4-hydrogen thought_level=high, ${SONNET}, ${LUNA}`).join("\n"), /exact thought_level=medium/);
+    assert.match(check(`worker-private: ${HYDROGEN}, ${SONNET}, codex/gpt-6-luna reasoningEffort=max`).join("\n"), /exact reasoningEffort=high/);
+    assert.match(check(`worker-private: ${HYDROGEN}, claudeAgent/claude-opus-5-5 effort=medium fastMode=false, ${LUNA}`).join("\n"), /worker-private accepts/);
+    assert.match(check(`worker-private: ${MUSE}, ${SONNET}, ${LUNA}`).join("\n"), /worker-private accepts/);
   });
 
-  it("allows missing or disabled entries in fallback lists only when at least one fallback dispatches", () => {
-    const execOnly = {
-      roles: [{ role: "execution fallback", tier: "execution-fallback", skill: "poteto-mode" }],
-      defaults: { "execution-fallback": DEFAULTS["execution-fallback"] },
-    };
-    const codexMissing = testCatalog();
-    codexMissing.providers = codexMissing.providers.filter((p) => p.providerInstanceId !== "codex");
-    assert.deepEqual(check(`execution fallback: ${EXEC_FALLBACK_PAIR}`, { catalog: codexMissing, ...execOnly }), []);
-
-    const codexDisabled = testCatalog();
-    codexDisabled.providers.find((p) => p.providerInstanceId === "codex").canRunChildTask = false;
-    assert.deepEqual(check(`execution fallback: ${EXEC_FALLBACK_PAIR}`, { catalog: codexDisabled, ...execOnly }), []);
-
+  it("allows unavailable pool entries only when at least one target dispatches", () => {
+    const publicOnly = { roles: [ROLES.find((r) => r.role === "worker-public")], defaults: DEFAULTS };
     const opencodeDisabled = testCatalog();
     opencodeDisabled.providers.find((p) => p.providerInstanceId === "opencode").canRunChildTask = false;
-    assert.deepEqual(check(`execution fallback: ${EXEC_FALLBACK_PAIR}`, { catalog: opencodeDisabled, ...execOnly }), []);
+    assert.match(check(`worker-public: ${PUBLIC}`, { catalog: opencodeDisabled, ...publicOnly }).join("\n"), /at least one dispatchable target/);
+    const subqMissing = testCatalog();
+    const opencode = subqMissing.providers.find((p) => p.providerInstanceId === "opencode");
+    opencode.models = opencode.models.filter((m) => m.id !== "opencode-go/subq-savant-1.4-free");
+    assert.deepEqual(check(`worker-public: ${PUBLIC}`, { catalog: subqMissing, ...publicOnly }), []);
 
-    const bothDisabled = testCatalog();
-    bothDisabled.providers.find((p) => p.providerInstanceId === "codex").canRunChildTask = false;
-    bothDisabled.providers.find((p) => p.providerInstanceId === "opencode").canRunChildTask = false;
-    assert.match(
-      check(`execution fallback: ${EXEC_FALLBACK_PAIR}`, { catalog: bothDisabled, ...execOnly }).join("\n"),
-      /at least one dispatchable fallback target/,
-    );
-
-    // Policy/order violations still fail even when one fallback dispatches.
-    assert.match(
-      check(`execution fallback: ${MUSE}`, { catalog: codexMissing, ...execOnly }).join("\n"),
-      /ordered pair/,
-    );
-    assert.match(
-      check(`execution fallback: codex/gpt-6-luna reasoningEffort=high, ${MUSE}`, { catalog: codexMissing, ...execOnly }).join("\n"),
-      /reasoningEffort=max/,
-    );
-
-    // Consistent behavior for browser-fallback.
-    const browserOnly = {
-      roles: [{ role: "browser and computer fallbacks", tier: "browser-fallback", skill: "poteto-mode" }],
-      defaults: { "browser-fallback": DEFAULTS["browser-fallback"] },
-    };
+    const privateOnly = { roles: [ROLES.find((r) => r.role === "worker-private")], defaults: DEFAULTS };
     const agDisabled = testCatalog();
     agDisabled.providers.find((p) => p.providerInstanceId === "antigravity").canRunChildTask = false;
-    assert.deepEqual(check(`browser and computer fallbacks: ${FALLBACK_PAIR}`, { catalog: agDisabled, ...browserOnly }), []);
-
-    const bothBrowserDisabled = testCatalog();
-    bothBrowserDisabled.providers.find((p) => p.providerInstanceId === "antigravity").canRunChildTask = false;
-    bothBrowserDisabled.providers.find((p) => p.providerInstanceId === "opencode").canRunChildTask = false;
-    assert.match(
-      check(`browser and computer fallbacks: ${FALLBACK_PAIR}`, { catalog: bothBrowserDisabled, ...browserOnly }).join("\n"),
-      /at least one dispatchable fallback target/,
-    );
+    assert.deepEqual(check(`worker-private: ${PRIVATE}`, { catalog: agDisabled, ...privateOnly }), []);
+    agDisabled.providers.find((p) => p.providerInstanceId === "codex").canRunChildTask = false;
+    assert.match(check(`worker-private: ${PRIVATE}`, { catalog: agDisabled, ...privateOnly }).join("\n"), /at least one dispatchable target/);
   });
 
-  it("validates browser and ordered browser fallbacks", () => {
-    assert.deepEqual(check("browser and computer: codex/gpt-6.1-terra reasoningEffort=medium"), []);
-    assert.deepEqual(check("browser and computer: codex/gpt-6.1-terra reasoningEffort=high"), []);
-    assert.match(check("browser and computer: codex/gpt-6.1-terra reasoningEffort=max").join("\n"), /exceeds/);
-    assert.match(check("browser and computer: antigravity/gemini-4-hydrogen thought_level=medium").join("\n"), /browser roles use/);
-    assert.deepEqual(check("browser and computer fallbacks: " + FALLBACK_PAIR), []);
-    assert.match(check("browser and computer fallbacks: opencode/opencode-go/deepseek-v4.1-flash variant=high, antigravity/gemini-4-hydrogen thought_level=medium").join("\n"), /order is/);
-    assert.match(check("browser and computer fallbacks: antigravity/gemini-4-hydrogen thought_level=medium").join("\n"), /needs the ordered pair/);
-    assert.match(check("browser and computer fallbacks: antigravity/gemini-4-hydrogen thought_level=medium, opencode/opencode-go/deepseek-v4.1-flash variant=max").join("\n"), /exceeds/);
-  });
-
-  it("accepts renamed driver instances and enforces exact IDs", () => {
-    const workerAndFallback = {
-      roles: [
-        { role: "feature, refactoring", tier: "worker", skill: "poteto-mode" },
-        { role: "execution fallback", tier: "execution-fallback", skill: "poteto-mode" },
-      ],
-      defaults: {
-        worker: NEON,
-        "execution-fallback": DEFAULTS["execution-fallback"],
-      },
-    };
+  it("accepts renamed driver instances and rejects wrong or missing drivers", () => {
+    const privateOnly = { roles: [ROLES.find((r) => r.role === "worker-private")], defaults: DEFAULTS };
     const renamed = {
       providers: [
         {
           providerInstanceId: "ag-local", driverKind: "antigravity",
           canRunChildTask: true, canRunCrossProviderChildTask: true,
           models: [
-            { id: "gemini-4-neon", options: [{ id: "thought_level", values: ["low", "medium", "high", "xhigh"] }] },
+            { id: "gemini-4-hydrogen", options: [{ id: "thought_level", values: ["low", "medium", "high", "xhigh"] }] },
+            { id: "claude-sonnet-5-5", options: [{ id: "thought_level", values: ["low", "medium", "high"] }] },
           ],
         },
         {
           providerInstanceId: "codex-alt", driverKind: "codex",
           canRunChildTask: true, canRunCrossProviderChildTask: true,
-          models: [
-            { id: "gpt-6-luna", options: [{ id: "reasoningEffort", values: ["low", "medium", "high", "xhigh", "max"] }] },
-          ],
-        },
-        {
-          providerInstanceId: "opencode-local", driverKind: "opencode",
-          canRunChildTask: true, canRunCrossProviderChildTask: true,
-          models: [
-            { id: "opencode-go/muse-spark-1.3-contributor", options: [{ id: "variant", values: ["minimal", "low", "medium", "high", "xhigh"] }] },
-          ],
+          models: [{ id: "gpt-6-luna", options: [{ id: "reasoningEffort", values: ["low", "medium", "high", "xhigh", "max"] }] }],
         },
       ],
     };
     assert.deepEqual(
-      check(
-        [
-          "feature, refactoring: ag-local/gemini-4-neon thought_level=medium",
-          "execution fallback: codex-alt/gpt-6-luna reasoningEffort=max, opencode-local/opencode-go/muse-spark-1.3-contributor variant=xhigh",
-        ].join("\n"),
-        { catalog: renamed, ...workerAndFallback },
-      ),
+      check("worker-private: ag-local/gemini-4-hydrogen thought_level=medium, ag-local/claude-sonnet-5-5 thought_level=medium, codex-alt/gpt-6-luna reasoningEffort=high", { catalog: renamed, ...privateOnly }),
       [],
     );
-    const wrongDriver = {
-      providers: [
-        {
-          providerInstanceId: "antigravity", driverKind: "codex",
-          canRunChildTask: true, canRunCrossProviderChildTask: true,
-          models: [
-            { id: "gemini-4-neon", options: [{ id: "thought_level", values: ["low", "medium", "high", "xhigh"] }] },
-          ],
-        },
-      ],
-    };
+    // Claude Sonnet routed through the Claude driver is not the configured Antigravity seat.
+    const sonnetOnClaude = testCatalog();
+    sonnetOnClaude.providers.find((p) => p.providerInstanceId === "claudeAgent").models.push({ id: "claude-sonnet-5-5", options: [{ id: "effort", values: ["low", "medium", "high"] }] });
     assert.match(
-      check(`feature, refactoring: ${NEON}`, {
-        catalog: wrongDriver,
-        roles: [{ role: "feature, refactoring", tier: "worker", skill: "poteto-mode" }],
-        defaults: { worker: NEON },
-      }).join("\n"),
+      check(`worker-private: ${HYDROGEN}, claudeAgent/claude-sonnet-5-5 thought_level=medium, ${LUNA}`, { catalog: sonnetOnClaude, ...privateOnly }).join("\n"),
       /antigravity driver/,
     );
+    const noDriver = {
+      providers: [{
+        providerInstanceId: "antigravity", canRunChildTask: true, canRunCrossProviderChildTask: true,
+        models: [{ id: "gemini-4-hydrogen", options: [{ id: "thought_level", values: ["medium"] }] }],
+      }],
+    };
+    assert.match(check(`worker-private: ${PRIVATE}`, { catalog: noDriver, ...privateOnly }).join("\n"), /antigravity driver/);
   });
 
-  it("rejects a missing driver even for the literal antigravity instance", () => {
-    const workerOnly = {
-      roles: [{ role: "feature, refactoring", tier: "worker", skill: "poteto-mode" }],
-      defaults: { worker: NEON },
-    };
-    const catalog = {
-      providers: [
-        {
-          providerInstanceId: "antigravity",
-          canRunChildTask: true, canRunCrossProviderChildTask: true,
-          models: [
-            { id: "gemini-4-neon", options: [{ id: "thought_level", values: ["low", "medium", "high", "xhigh"] }] },
-          ],
-        },
-      ],
-    };
-    assert.match(
-      check(`feature, refactoring: ${NEON}`, { catalog, ...workerOnly }).join("\n"),
-      /antigravity driver/,
-    );
-  });
-
-  it("enforces exact worker and execution-fallback targets without a catalog", () => {
+  it("enforces exact pool targets without a catalog", () => {
     const noCatalog = { catalog: null };
-    assert.deepEqual(check(`execution fallback: ${EXEC_FALLBACK_PAIR}`, noCatalog), []);
-    assert.deepEqual(check(`feature, refactoring: ${NEON}`, noCatalog), []);
-    assert.deepEqual(check(`feature, refactoring: ${LUNA}`, noCatalog), []);
-    assert.deepEqual(check(`feature, refactoring: ${MUSE}`, noCatalog), []);
-    assert.match(check("feature, refactoring: antigravity/gemini-4-neon thought_level=high", noCatalog).join("\n"), /exact thought_level=medium/);
-    assert.match(check("feature, refactoring: codex/gpt-6-luna reasoningEffort=high", noCatalog).join("\n"), /max/);
-    assert.match(check("feature, refactoring: opencode/opencode-go/muse-spark-1.3-contributor variant=high", noCatalog).join("\n"), /exact variant=xhigh/);
-    assert.match(check("judgment and prose: claudeAgent/claude-opus-5-5 effort=max fastMode=false", noCatalog).join("\n"), /not a supported|exceeds/);
+    assert.deepEqual(check(`worker-public: ${PUBLIC}`, noCatalog), []);
+    assert.deepEqual(check(`worker-private: ${PRIVATE}`, noCatalog), []);
+    assert.match(check(`worker-public: ${MUSE}, opencode/opencode-go/subq-savant-1.4-free variant=low, ${EMBER}`, noCatalog).join("\n"), /exact variant=max/);
+    assert.match(check(`worker-private: ${HYDROGEN}, ${SONNET}, codex/gpt-6-luna reasoningEffort=max`, noCatalog).join("\n"), /exact reasoningEffort=high/);
     for (const entry of [
       "opencode/opencode-go/beam-free variant=max",
       "opencode/opencode-go/muse-spark-1.2-contributor variant=xhigh",
-      "opencode/opencode-go/gpt-6-luna variant=max",
+      "antigravity/gemini-4-neon thought_level=medium",
     ]) {
-      assert.match(check("feature, refactoring: " + entry).join("\n"), /not an allowed model|worker roles use/);
-      assert.match(check("feature, refactoring: " + entry, noCatalog).join("\n"), /not an allowed model|worker roles use/);
+      assert.match(check(`worker-public: ${MUSE}, ${SUBQ}, ${entry}`, noCatalog).join("\n"), /not an allowed model|worker-public accepts/);
     }
   });
 
   it("does not force non-reasoning options with low/high values", () => {
-    const workerOnly = {
-      roles: [{ role: "feature, refactoring", tier: "worker", skill: "poteto-mode" }],
-      defaults: { worker: NEON },
-    };
+    const panelOnly = { roles: [ROLES.find((r) => r.role === "arena runners")], defaults: DEFAULTS };
     const catalog = {
       providers: [
         {
@@ -555,7 +435,7 @@ describe("role policy", () => {
       ],
     };
     assert.deepEqual(
-      check("feature, refactoring: antigravity/gemini-4-neon thought_level=medium speed=low", { catalog, ...workerOnly }),
+      check("arena runners: antigravity/gemini-4-neon thought_level=medium speed=low", { catalog, ...panelOnly }),
       [],
     );
   });
@@ -568,7 +448,7 @@ describe("role policy", () => {
 
   it("validates omitted roles against the same rules as explicit entries", () => {
     assert.deepEqual(check(""), []);
-    const bad = check("", { defaults: { ...DEFAULTS, worker: "grok/grok-4.7 reasoningEffort=high" } });
+    const bad = check("", { defaults: { ...DEFAULTS, "worker-public": ["grok/grok-4.7 reasoningEffort=high"] } });
     assert.match(bad.join("\n"), /no line, tier default/);
     const missing = check("", { defaults: { default: DEFAULTS.default } });
     assert.match(missing.join("\n"), /has no default entry/);
@@ -576,10 +456,10 @@ describe("role policy", () => {
 
   it("enforces known caps without a catalog", () => {
     const noCatalog = { catalog: null };
-    assert.deepEqual(check(`feature, refactoring: ${NEON}`, noCatalog), []);
-    assert.deepEqual(check(`execution fallback: ${EXEC_FALLBACK_PAIR}`, noCatalog), []);
-    assert.match(check("feature, refactoring: opencode/opencode-go/muse-spark-1.3-contributor variant=max", noCatalog).join("\n"), /not a supported|exceeds/);
-    assert.match(check("feature, refactoring: opencode/some-random-model variant=max", noCatalog).join("\n"), /not an allowed model/);
+    assert.deepEqual(check(`worker-public: ${PUBLIC}`, noCatalog), []);
+    assert.match(check("judgment and prose: claudeAgent/claude-opus-5-5 effort=max fastMode=false", noCatalog).join("\n"), /exceeds/);
+    assert.match(check("arena runners: antigravity/gemini-4-neon thought_level=max", noCatalog).join("\n"), /exceeds/);
+    assert.match(check(`worker-public: ${MUSE}, ${SUBQ}, opencode/some-random-model variant=max`, noCatalog).join("\n"), /not an allowed model/);
     assert.match(check("judgment and prose: grok/grok-4.7 reasoningEffort=high", noCatalog).join("\n"), /Grok is excluded/);
     assert.match(check("judgment and prose: codex/gpt-6.1-sol reasoningEffort=medium", noCatalog).join("\n"), /claude-opus-5-5 only/);
     assert.match(check("ui design: codex/gpt-6.1-sol reasoningEffort=medium", noCatalog).join("\n"), /claude-opus-5-5 only/);
@@ -605,8 +485,8 @@ describe("family helpers", () => {
 
 describe("real models.json vocabulary", () => {
   it("has tiers with role/tier/skill entries and optional aliases", () => {
-    assert.ok(REAL_MODELS.tiers.default && REAL_MODELS.tiers.worker && REAL_MODELS.tiers.panel && REAL_MODELS.tiers["ui-design"]);
-    assert.ok(REAL_MODELS.tiers["execution-fallback"] && REAL_MODELS.tiers.browser && REAL_MODELS.tiers["browser-fallback"]);
+    assert.ok(REAL_MODELS.tiers.default && REAL_MODELS.tiers.panel && REAL_MODELS.tiers["ui-design"]);
+    assert.ok(REAL_MODELS.tiers["worker-public"] && REAL_MODELS.tiers["worker-private"]);
     for (const role of REAL_MODELS.roles) {
       assert.equal(typeof role.role, "string");
       assert.equal(typeof role.tier, "string");
@@ -614,17 +494,15 @@ describe("real models.json vocabulary", () => {
     }
   });
 
-  it("owns identical ordered routing for worker, fallback, and browser roles", () => {
+  it("owns the ordered worker-public and worker-private pools", () => {
     const byRole = new Map(REAL_MODELS.roles.map((r) => [r.role, r]));
-    assert.equal(byRole.get("execution fallback").tier, "execution-fallback");
-    assert.equal(byRole.get("browser and computer").tier, "browser");
-    assert.equal(byRole.get("browser and computer fallbacks").tier, "browser-fallback");
-    assert.equal(REAL_MODELS.tiers.worker, NEON);
-    assert.deepEqual(REAL_MODELS.tiers["execution-fallback"], [LUNA, MUSE]);
-    assert.deepEqual(REAL_MODELS.tiers["browser-fallback"], [
-      "antigravity/gemini-4-hydrogen thought_level=medium",
-      "opencode/opencode-go/deepseek-v4.1-flash variant=high",
-    ]);
+    assert.equal(byRole.get("worker-public").tier, "worker-public");
+    assert.equal(byRole.get("worker-private").tier, "worker-private");
+    assert.deepEqual(REAL_MODELS.tiers["worker-public"], PUBLIC_LIST);
+    assert.deepEqual(REAL_MODELS.tiers["worker-private"], PRIVATE_LIST);
+    for (const old of ["feature, refactoring", "bug-fix", "perf-issue", "hillclimb", "swarm workers", "verification", "execution fallback", "browser and computer", "browser and computer fallbacks"]) {
+      assert.equal(byRole.has(old), false, old);
+    }
   });
 
   it("passes an empty sheet on defaults", () => {
@@ -635,17 +513,15 @@ describe("real models.json vocabulary", () => {
     assert.deepEqual(empty, []);
   });
 
-  it("passes the live shared sheet defaults", () => {
+  it("passes the live shared sheet shape", () => {
     const catalog = testCatalog();
     const lines = [
       "investigation: coordinator",
       "judgment and prose: " + CLAUDE,
-      "feature, refactoring: " + NEON,
       "arena runners: " + PANEL_POOL,
       "ui design: " + CLAUDE,
-      "execution fallback: " + EXEC_FALLBACK_PAIR,
-      "browser and computer: codex/gpt-6.1-terra reasoningEffort=medium",
-      "browser and computer fallbacks: " + FALLBACK_PAIR,
+      "worker-public: " + PUBLIC,
+      "worker-private: " + PRIVATE,
       "session hook: on",
     ].join("\n");
     const omitted = checkSheet(parseSheet(lines), {
@@ -685,7 +561,7 @@ describe("checker CLI", () => {
     const catalog = path.join(dir, "catalog.json");
     writeFileSync(catalog, JSON.stringify(testCatalog()));
     const bad = path.join(dir, "bad.md");
-    writeFileSync(bad, "feature, refactoring: grok/grok-4.7 reasoningEffort=high\n");
+    writeFileSync(bad, "judgment and prose: grok/grok-4.7 reasoningEffort=high\n");
     const failed = runCli([bad, catalog]);
     assert.equal(failed.exit, 1);
     assert.match(failed.stdout, /Grok is excluded/);
@@ -699,40 +575,14 @@ describe("checker CLI", () => {
   it("supports no-catalog mode without claiming dispatch validation", () => {
     const dir = mkdtempSync(path.join(tmpdir(), "t3-sheet-"));
     const good = path.join(dir, "good.md");
-    writeFileSync(good, `execution fallback: ${EXEC_FALLBACK_PAIR}\nsession hook: on\n`);
+    writeFileSync(good, `worker-public: ${PUBLIC}\nsession hook: on\n`);
     const passed = runCli([good]);
     assert.equal(passed.exit, 0);
     assert.match(passed.stdout, /without a catalog/);
     assert.doesNotMatch(passed.stdout, /dispatches/);
     const bad = path.join(dir, "bad.md");
-    writeFileSync(bad, `execution fallback: codex/gpt-6-luna reasoningEffort=low, ${MUSE}\n`);
+    writeFileSync(bad, `worker-private: ${HYDROGEN}, ${SONNET}, codex/gpt-6-luna reasoningEffort=low\n`);
     assert.equal(runCli([bad]).exit, 1);
-  });
-});
-
-
-describe("dedicated verification routing", () => {
-  const roles = [{ role: "verification", skill: "poteto-mode", tier: "verification" }];
-  const target = "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh";
-  const options = { roles, defaults: { verification: target }, catalog: testCatalog() };
-
-  it("uses Muse xhigh for an explicit target and an omitted role", () => {
-    assert.deepEqual(check("verification: " + target, options), []);
-    assert.deepEqual(check("", options), []);
-    assert.equal(REAL_MODELS.roles.find((role) => role.role === "verification").tier, "verification");
-    assert.equal(REAL_MODELS.tiers.verification, target);
-  });
-
-  it("rejects implementation models, reduced reasoning, inheritance and lists", () => {
-    for (const entry of [
-      "antigravity/gemini-4-neon thought_level=medium",
-      "codex/gpt-6-luna reasoningEffort=max",
-      "opencode/opencode-go/muse-spark-1.3-contributor variant=medium",
-      "auto",
-      target + ", " + target,
-    ]) {
-      assert.ok(check("verification: " + entry, options).length, entry);
-    }
   });
 });
 

@@ -100,3 +100,9 @@ Coordinator edited and validated directly at user request after canceling the pe
 ## 2026-12-02 coordinator model for investigation
 
 Changed only the general `investigation` role to the `coordinator` tier and literal shared-sheet value. It uses the current session/model without a child or model switch. `/how` explorer/explainer, other delegated roles, coding fallback order, and dedicated Muse verification are preserved. Coordinator edited directly at user request. Personal tests 62/62 passed; structural guard, candidate validation against the saved live T3 catalog, and whitespace checks passed. Version `0.15.50-personal.4`.
+
+## 2026-12-16 worker-public and worker-private pools
+
+At the user's request, replaced the per-work-kind execution roles (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `swarm workers`, `verification`, `execution fallback`, `browser and computer`, `browser and computer fallbacks`) with two exact ordered pool roles. `worker-public` is OpenCode `opencode-go/muse-spark-1.3-contributor variant=xhigh` > `opencode-go/subq-savant-1.4-free variant=max` > `opencode-go/muse-ember-1.1-free variant=max` and runs coding, tests, verification, browser, and mobile device UI work. `worker-private` is Antigravity `gemini-4-hydrogen thought_level=medium` > Antigravity `claude-sonnet-5-5 thought_level=medium` > Codex `gpt-6-luna reasoningEffort=high` and runs computer (desktop app) work. SubQ and Ember max are the only above-xhigh exceptions; Terra, DeepSeek Flash, Neon worker routing, and Luna max were removed. Panels, Claude roles, and coordinator investigation are unchanged.
+
+The coordinator edited directly. Personal tests 58/58 passed, the structural guard passed, and the candidate sheet passed against the 2026-12-16 live catalog before it replaced the shared sheet (previous sheet kept at `~/.config/pstack/models.md.bak-20261216`). The installed plugin cache is not rewritten by this change.

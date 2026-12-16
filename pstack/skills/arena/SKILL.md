@@ -16,7 +16,7 @@ Every candidate gets the same prompt, so the prompt is the contract.
 
 1. State the artifact each candidate is producing.
 2. Derive the rubric, 3-6 concrete gradeable criteria for what success looks like on *this* task. It is the picker's tool in Phase D. Candidates only see the task.
-3. Pick the runners from the `arena runners` line in the shared model sheet, by default the ordered heterogeneous pool Claude Opus 5-5 medium `fastMode=false`, GPT 6.1 Sol medium, and Gemini 4 Neon medium. Confirm explicit catalog targets at dispatch time. Actual task permissions decide whether a runner edits, runs, or only reports. Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each delegate's reasoning level per the Subagents section of the **poteto-mode** skill, capped at xhigh except the explicit Luna max fallback.
+3. Pick the runners from the `arena runners` line in the shared model sheet, by default the ordered heterogeneous pool Claude Opus 5-5 medium `fastMode=false`, GPT 6.1 Sol medium, and Gemini 4 Neon medium. Confirm explicit catalog targets at dispatch time. Actual task permissions decide whether a runner edits, runs, or only reports. Spawn more for multiple design directions, and repeat one model when the work is generation-bound, not judgment-sensitive. Pick each delegate's reasoning level per the Subagents section of the **poteto-mode** skill, capped at xhigh except the `worker-public` SubQ and Ember max entries.
 4. Give each candidate its own output location (a T3-prepared separate checkout where possible, otherwise `/tmp/arena-<slug>/candidate-<n>/`), per the **separate-before-serializing-shared-state** principle skill.
 
 ## Phase B: Fan out

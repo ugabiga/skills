@@ -24,17 +24,17 @@
 //   fastMode=true. Ordinary difficulty adjustment may raise/lower effort up
 //   to xhigh (low, medium, high, xhigh). Reject max/ultra/ultrathink even
 //   when the catalog lists them. Grok is excluded.
-// - Coding/test/emulator worker tier uses
-//   antigravity/gemini-4-neon thought_level=medium (exact) as primary, and
-//   may explicitly select one of the two exact fallback targets:
-//   codex/gpt-6-luna reasoningEffort=max or
-//   opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh.
-//   Any other model or reasoning setting is rejected. Grok is excluded.
-// - execution-fallback tier is the ordered two-target list
-//   codex/gpt-6-luna reasoningEffort=max then
-//   opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh, in that
-//   exact order and with those exact reasoning settings. Luna max is the
-//   only general-xhigh-cap exception.
+// - worker-public is the exact ordered pool for coding, tests, verification,
+//   browser, and mobile device UI work:
+//   opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh, then
+//   opencode/opencode-go/subq-savant-1.4-free variant=max, then
+//   opencode/opencode-go/muse-ember-1.1-free variant=max. Later entries are
+//   service-failure fallbacks. SubQ max and Ember max are the only
+//   above-xhigh exceptions.
+// - worker-private is the exact ordered pool for computer (desktop) work:
+//   antigravity/gemini-4-hydrogen thought_level=medium, then
+//   antigravity/claude-sonnet-5-5 thought_level=medium, then
+//   codex/gpt-6-luna reasoningEffort=high.
 // - Review/design panel tier lists one or more of the ordered default pool:
 //   claudeAgent/claude-opus-5-5 effort=medium fastMode=false,
 //   codex/gpt-6.1-sol reasoningEffort=medium,
@@ -44,14 +44,6 @@
 //   explicit fastMode=false. Reject Grok or any other requested identity,
 //   reject max/ultra/ultrathink, and preserve independent review semantics
 //   (separate tasks, no family-only rule).
-// - browser tier names exactly codex/gpt-6.1-terra reasoningEffort=medium
-//   by default (adjustable low..xhigh, cap xhigh) on a codex driver.
-// - browser-fallback tier is the ordered list
-//   antigravity/gemini-4-hydrogen thought_level=medium then
-//   opencode/opencode-go/deepseek-v4.1-flash variant=high, in that order.
-//   Hydrogen adjusts low..xhigh; DeepSeek Flash uses variant high by
-//   default (supported values low/high/max, but max exceeds the xhigh cap
-//   and is rejected, so high is the nearest-medium default under cap).
 // - Every role must name an explicit target:
 //   `inherit-parent`/`auto` is rejected so routing stays explicit.
 // - A role with no line runs on its tier default, so each default is
@@ -62,8 +54,8 @@ import { fileURLToPath } from "node:url";
 
 export const INHERIT = ["inherit-parent", "auto"];
 const HOOK_VALUES = ["on", "off"];
-// Ordinary cap: no role runs above xhigh except the explicit Luna max
-// service-failure fallback. Values stronger than xhigh.
+// Ordinary cap: no role runs above xhigh except the exact worker-public SubQ
+// and Ember max entries. Values stronger than xhigh.
 const OVER_CAP = new Set(["max", "ultra", "ultrathink"]);
 // Recognized reasoning option identifiers. thought_level counts as reasoning.
 // Other options (for example a speed preset with low/high values) are not
@@ -78,23 +70,33 @@ const KNOWN = {
   "claude-opus-5-5": { label: "Claude Opus 5-5", driver: "claudeAgent", reasonOption: "effort", allowed: ["low", "medium", "high", "xhigh"], needsFastModeFalse: true },
   "gpt-6.1-sol": { label: "GPT 6.1 Sol", driver: "codex", reasonOption: "reasoningEffort", allowed: ["low", "medium", "high", "xhigh"] },
   "gemini-4-neon": { label: "Gemini 4 Neon", driver: "antigravity", reasonOption: "thought_level", allowed: ["low", "medium", "high", "xhigh"] },
-  "opencode-go/muse-spark-1.3-contributor": { label: "Muse Spark 1.3", driver: "opencode", reasonOption: "variant", allowed: ["minimal", "low", "medium", "high", "xhigh"] },
-  "gpt-6-luna": { label: "GPT-6 Luna", driver: "codex", reasonOption: "reasoningEffort", allowed: ["max"], fallbackOnly: true },
-  "gpt-6.1-terra": { label: "GPT 6.1 Terra", driver: "codex", reasonOption: "reasoningEffort", allowed: ["low", "medium", "high", "xhigh"] },
-  "gemini-4-hydrogen": { label: "Gemini 4 Hydrogen", driver: "antigravity", reasonOption: "thought_level", allowed: ["low", "medium", "high", "xhigh"] },
-  "opencode-go/deepseek-v4.1-flash": { label: "DeepSeek V4.1 Flash", driver: "opencode", reasonOption: "variant", allowed: ["low", "high"] },
+  "opencode-go/muse-spark-1.3-contributor": { label: "Muse Spark 1.3", driver: "opencode", reasonOption: "variant", allowed: ["xhigh"] },
+  "opencode-go/subq-savant-1.4-free": { label: "SubQ Savant 1.4", driver: "opencode", reasonOption: "variant", allowed: ["max"] },
+  "opencode-go/muse-ember-1.1-free": { label: "Muse Ember 1.1", driver: "opencode", reasonOption: "variant", allowed: ["max"] },
+  "gemini-4-hydrogen": { label: "Gemini 4 Hydrogen", driver: "antigravity", reasonOption: "thought_level", allowed: ["medium"] },
+  "claude-sonnet-5-5": { label: "Claude Sonnet 5-5 (Antigravity)", driver: "antigravity", reasonOption: "thought_level", allowed: ["medium"] },
+  "gpt-6-luna": { label: "GPT-6 Luna", driver: "codex", reasonOption: "reasoningEffort", allowed: ["high"] },
 };
 
-// Exact model+reasoning pairs allowed on worker and execution-fallback tiers.
-const WORKER_EXACT = {
-  "gemini-4-neon": { option: "thought_level", value: "medium" },
-  "gpt-6-luna": { option: "reasoningEffort", value: "max" },
-  "opencode-go/muse-spark-1.3-contributor": { option: "variant", value: "xhigh" },
+// Exact ordered worker pools: first entry is primary, the rest are
+// service-failure fallbacks in order. Every entry is required.
+export const POOLS = {
+  "worker-public": [
+    { target: "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh", model: "opencode-go/muse-spark-1.3-contributor", option: "variant", value: "xhigh" },
+    { target: "opencode/opencode-go/subq-savant-1.4-free variant=max", model: "opencode-go/subq-savant-1.4-free", option: "variant", value: "max" },
+    { target: "opencode/opencode-go/muse-ember-1.1-free variant=max", model: "opencode-go/muse-ember-1.1-free", option: "variant", value: "max" },
+  ],
+  "worker-private": [
+    { target: "antigravity/gemini-4-hydrogen thought_level=medium", model: "gemini-4-hydrogen", option: "thought_level", value: "medium" },
+    { target: "antigravity/claude-sonnet-5-5 thought_level=medium", model: "claude-sonnet-5-5", option: "thought_level", value: "medium" },
+    { target: "codex/gpt-6-luna reasoningEffort=high", model: "gpt-6-luna", option: "reasoningEffort", value: "high" },
+  ],
 };
+const poolOrder = (tier) => POOLS[tier].map((p) => p.target).join(" > ");
 
-// List-semantics tiers: panel, browser-fallback, and execution-fallback accept comma lists.
-const LIST_TIERS = new Set(["panel", "browser-fallback", "execution-fallback"]);
-const FALLBACK_LIST_TIERS = new Set(["browser-fallback", "execution-fallback"]);
+// List-semantics tiers: panels and worker pools accept comma lists.
+const LIST_TIERS = new Set(["panel", ...Object.keys(POOLS)]);
+const FALLBACK_LIST_TIERS = new Set(Object.keys(POOLS));
 
 // Throws on a malformed entry; returns null for an inherit alias.
 // `true`/`false` option values become actual booleans so scalar catalog
@@ -205,7 +207,7 @@ function checkTarget({ providerInstanceId, model, options }, catalog) {
 
 // Shared checks for one concrete entry: -fast slug ban, known ID, driver,
 // reasoning cap, and Claude fastMode=false. Returns the KNOWN record or null.
-function checkKnown(entry, catalog, problems) {
+function checkKnown(entry, catalog, problems, exact) {
   const at = `${entry.providerInstanceId}/${entry.model}`;
   if (/-fast(\s|$)/.test(entry.model) || entry.model.endsWith("-fast")) {
     problems.push(`${at}: never use a -fast slug; use the base model with explicit options (Claude Opus needs fastMode=false)`);
@@ -228,16 +230,14 @@ function checkKnown(entry, catalog, problems) {
       return null;
     }
   }
-  // Reasoning value: must be a supported level at or under xhigh, except the
-  // Luna max fallback which must be exactly max.
+  // Reasoning value: a supported level at or under xhigh. Worker pool entries
+  // are checked exactly by the pool rule instead.
   const reasonId = known.reasonOption;
   const have = entry.options[reasonId];
-  if (known.fallbackOnly) {
-    if (have === undefined || String(have) !== "max") {
-      problems.push(`${at}: the Luna fallback needs ${reasonId}=max (the only general-xhigh-cap exception)`);
-    }
+  if (exact) {
+    // pool rule owns the exact value
   } else if (have !== undefined && OVER_CAP.has(String(have))) {
-    problems.push(`${at}: ${reasonId}=${String(have)} exceeds the ordinary xhigh cap (Luna max fallback is the only exception)`);
+    problems.push(`${at}: ${reasonId}=${String(have)} exceeds the ordinary xhigh cap (worker-public SubQ/Ember max are the only exceptions)`);
   } else if (have !== undefined && !known.allowed.includes(String(have))) {
     problems.push(`${at}: ${reasonId}=${String(have)} is not a supported ${known.label} level (use ${known.allowed.join(", ")})`);
   }
@@ -259,60 +259,28 @@ function checkKnown(entry, catalog, problems) {
 function checkRoleEntry(role, entry, catalog) {
   const at = `${entry.providerInstanceId}/${entry.model}`;
   const problems = [];
-  const known = checkKnown(entry, catalog, problems);
-  if (!known) return problems;
   const tier = role.tier;
+  const pool = POOLS[tier];
+  const known = checkKnown(entry, catalog, problems, Boolean(pool));
+  if (!known) return problems;
   if (tier === "default" || tier === "ui-design") {
     if (entry.model !== "claude-opus-5-5") {
       problems.push(`${at}: ${tier} roles use claude-opus-5-5 only (effort low..xhigh, explicit fastMode=false)`);
     }
     return problems;
   }
-  if (tier === "verification") {
-    if (entry.model !== "opencode-go/muse-spark-1.3-contributor" || entry.options.variant !== "xhigh") {
-      problems.push(`${at}: verification uses opencode-go/muse-spark-1.3-contributor variant=xhigh only`);
-    }
-    return problems;
-  }
-  if (tier === "worker") {
-    const exact = WORKER_EXACT[entry.model];
-    if (!exact) {
-      problems.push(
-        `${at}: worker roles use antigravity/gemini-4-neon thought_level=medium (or exact fallback codex/gpt-6-luna reasoningEffort=max or opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh) only`,
-      );
-    } else if (String(entry.options[exact.option]) !== exact.value) {
-      problems.push(`${at}: worker ${known.label} requires exact ${exact.option}=${exact.value}`);
-    }
-    return problems;
-  }
-  if (tier === "execution-fallback") {
-    if (entry.model !== "gpt-6-luna" && entry.model !== "opencode-go/muse-spark-1.3-contributor") {
-      problems.push(
-        `${at}: execution-fallback accepts codex/gpt-6-luna reasoningEffort=max then opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh in that order only`,
-      );
-    } else {
-      const exact = WORKER_EXACT[entry.model];
-      if (String(entry.options[exact.option]) !== exact.value) {
-        problems.push(`${at}: execution-fallback ${known.label} requires exact ${exact.option}=${exact.value}`);
-      }
+  if (pool) {
+    const spec = pool.find((p) => p.model === entry.model);
+    if (!spec) {
+      problems.push(`${at}: ${tier} accepts ${poolOrder(tier)} only`);
+    } else if (String(entry.options[spec.option]) !== spec.value) {
+      problems.push(`${at}: ${tier} ${known.label} requires exact ${spec.option}=${spec.value}`);
     }
     return problems;
   }
   if (tier === "panel") {
     if (!["claude-opus-5-5", "gpt-6.1-sol", "gemini-4-neon"].includes(entry.model)) {
       problems.push(`${at}: panels accept claude-opus-5-5 (fastMode=false), gpt-6.1-sol, or gemini-4-neon only; Grok and other identities are rejected`);
-    }
-    return problems;
-  }
-  if (tier === "browser") {
-    if (entry.model !== "gpt-6.1-terra") {
-      problems.push(`${at}: browser roles use codex/gpt-6.1-terra reasoningEffort=medium by default (adjustable low..xhigh)`);
-    }
-    return problems;
-  }
-  if (tier === "browser-fallback") {
-    if (entry.model !== "gemini-4-hydrogen" && entry.model !== "opencode-go/deepseek-v4.1-flash") {
-      problems.push(`${at}: browser-fallback accepts gemini-4-hydrogen then opencode-go/deepseek-v4.1-flash in that order only`);
     }
     return problems;
   }
@@ -373,26 +341,15 @@ function checkRole(role, texts, catalog, label) {
       report("a panel needs at least one dispatchable panel target");
     }
   }
-  if (role.tier === "execution-fallback") {
-    if (concrete.length !== 2) {
-      report("execution-fallback needs the ordered pair: gpt-6-luna reasoningEffort=max then opencode-go/muse-spark-1.3-contributor variant=xhigh");
+  const pool = POOLS[role.tier];
+  if (pool) {
+    if (concrete.length !== pool.length) {
+      report(`${role.tier} needs the full ordered list: ${poolOrder(role.tier)}`);
     } else {
-      const [first, second] = concrete;
-      if (first.model !== "gpt-6-luna" || second.model !== "opencode-go/muse-spark-1.3-contributor") {
-        report("execution-fallback order is gpt-6-luna reasoningEffort=max then opencode-go/muse-spark-1.3-contributor variant=xhigh");
+      if (concrete.some((entry, i) => entry.model !== pool[i].model)) {
+        report(`${role.tier} order is ${poolOrder(role.tier)}`);
       }
-      if (!runnable.length) report("execution-fallback needs at least one dispatchable fallback target");
-    }
-  }
-  if (role.tier === "browser-fallback") {
-    if (concrete.length !== 2) {
-      report("browser-fallback needs the ordered pair: gemini-4-hydrogen then deepseek-v4.1-flash");
-    } else {
-      const [first, second] = concrete;
-      if (first.model !== "gemini-4-hydrogen" || second.model !== "opencode-go/deepseek-v4.1-flash") {
-        report("browser-fallback order is gemini-4-hydrogen then opencode-go/deepseek-v4.1-flash");
-      }
-      if (!runnable.length) report("browser-fallback needs at least one dispatchable fallback target");
+      if (!runnable.length) report(`${role.tier} needs at least one dispatchable target`);
     }
   }
   return problems;

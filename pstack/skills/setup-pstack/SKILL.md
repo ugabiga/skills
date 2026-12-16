@@ -13,7 +13,7 @@ Configure role models with flexible delegate permissions. This personal version 
 
 Call `orchestrator_capabilities` according to the execution policy. Confirm provider instances, model IDs, and supported options in the live catalog. Never invent IDs or reasoning options. No available candidate means a reported blocker, not a change of provider family.
 
-Read the existing sheet if present. Preserve unrelated settings and valid explicit user choices. New configurations default to small coordinator budget with medium reasoning. Keep pstack entry guidance enabled. Do not ask for a budget already selected in the conversation or sheet. When the user requests a different budget, offer small, medium, large, or unlimited, mapped to medium, high, xhigh, or max coordinator reasoning, using the nearest supported value under the ordinary xhigh cap (Luna max fallback excepted) and disclosing adjustments.
+Read the existing sheet if present. Preserve unrelated settings and valid explicit user choices. New configurations default to small coordinator budget with medium reasoning. Keep pstack entry guidance enabled. Do not ask for a budget already selected in the conversation or sheet. When the user requests a different budget, offer small, medium, large, or unlimited, mapped to medium, high, xhigh, or max coordinator reasoning, using the nearest supported value under the ordinary xhigh cap (worker-public SubQ/Ember max excepted) and disclosing adjustments.
 
 ## Select roles
 
@@ -23,11 +23,11 @@ Use Claude Opus 5-5 `effort=medium fastMode=false` for delegated general judgmen
 
 Review and design panels (`arena runners`, `arena cross-judge pool`, `architect runners`, `interrogate reviewers`) use the ordered heterogeneous pool Claude Opus 5-5 / GPT 6.1 Sol / Gemini 4 Neon at medium by default. Panel seats keep configured medium; ordinary adjustments up to xhigh. Reject Grok and any other requested identity.
 
-Coding and emulator entries (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `swarm workers`) use Antigravity Neon `thought_level=medium`. The `execution fallback` role is an ordered list: Codex Luna `reasoningEffort=max`, then OpenCode Muse Spark 1.3 `variant=xhigh`. These execution levels are fixed; use fallbacks for service unavailability, not implementation failures.
+The `worker-public` role is the exact ordered list OpenCode Muse Spark 1.3 Contributor `variant=xhigh`, SubQ Savant 1.4 `variant=max`, then Muse Ember 1.1 `variant=max`. It runs coding, bug fixes, swarm workers, test writing and runs, acceptance verification, browser actions, and mobile device UI actions.
 
-The dedicated `verification` role uses OpenCode Muse Spark 1.3 `variant=xhigh` only. All test writing, test runs, and acceptance verification read this role instead of the implementation or swarm worker default. No fallback is configured for verification; report unavailability.
+The `worker-private` role is the exact ordered list Antigravity Gemini 4 Hydrogen `thought_level=medium`, Antigravity Claude Sonnet 5-5 `thought_level=medium`, then Codex GPT-6 Luna `reasoningEffort=high`. It runs computer (desktop app) actions.
 
-Browser and computer entries use Codex Terra `reasoningEffort=medium` first; ordered fallbacks are Antigravity Hydrogen `thought_level=medium` then OpenCode DeepSeek V4.1 Flash `variant=high`. The `browser and computer` role owns the Terra target; `browser and computer fallbacks` owns the ordered Hydrogen-then-DeepSeek list. Never add Grok or an inherited-parent fallback.
+Pool levels are fixed; later entries are for service unavailability, not implementation failures. Never add Grok or an inherited-parent entry.
 
 Use explicit model targets so routing stays explicit. Actual task permissions decide whether a delegate edits, runs, or only reports; child kickoffs carry the `worker.md` common guidance and follow host restrictions.
 

@@ -181,18 +181,16 @@ describe("session-start hook", () => {
     }
   });
 
-  it("emits Neon > Luna > Muse routing and restored upstream investigation guidance", () => {
+  it("emits worker-public and worker-private routing and restored upstream investigation guidance", () => {
     for (const phrase of [
       "Follow upstream coordinator and delegate roles",
-      "Tests and verification always use the dedicated verification role: OpenCode Muse Spark 1.3 variant=xhigh",
       "General investigation follows upstream delegation",
       "Claude Opus 5-5 effort=medium fastMode=false",
-      "Antigravity Neon thought_level=medium, then Codex Luna reasoningEffort=max, then OpenCode Muse Spark 1.3 variant=xhigh",
-      "Neon medium, then Luna max, then Muse Spark 1.3 xhigh",
+      "worker-public pool: OpenCode Muse Spark 1.3 Contributor variant=xhigh, then SubQ Savant 1.4 variant=max, then Muse Ember 1.1 variant=max",
+      "worker-private pool: Antigravity Gemini 4 Hydrogen thought_level=medium, then Antigravity Claude Sonnet 5-5 thought_level=medium, then Codex GPT-6 Luna reasoningEffort=high",
+      "Muse Spark 1.3 xhigh > SubQ Savant 1.4 max > Muse Ember 1.1 max",
+      "Hydrogen medium > Antigravity Claude Sonnet medium > Luna high",
       "heterogeneous",
-      "Terra",
-      "Hydrogen",
-      "DeepSeek",
     ]) {
       assert.match(CONTEXT, new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `hook guidance must mention ${phrase}`);
     }
@@ -207,6 +205,11 @@ describe("session-start hook", () => {
       "General investigation stays in-thread",
       "Do not automatically dispatch a planner or investigator",
       "Coding and verification use Muse Spark 1.3",
+      "Neon",
+      "Terra",
+      "DeepSeek",
+      "Luna reasoningEffort=max",
+      "verification role",
     ]) {
       assert.doesNotMatch(CONTEXT, new RegExp(stale.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")), `hook guidance must not retain ${stale}`);
     }
