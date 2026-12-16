@@ -3,17 +3,17 @@
     {
       "role": "architect runners",
       "skill": "architect",
-      "tier": "panel"
+      "tier": "coordinator"
     },
     {
       "role": "arena cross-judge pool",
       "skill": "arena",
-      "tier": "panel"
+      "tier": "coordinator"
     },
     {
       "role": "arena runners",
       "skill": "arena",
-      "tier": "panel"
+      "tier": "coordinator"
     },
     {
       "role": "hardest tasks",
@@ -34,7 +34,7 @@
     {
       "role": "interrogate reviewers",
       "skill": "interrogate",
-      "tier": "panel"
+      "tier": "coordinator"
     },
     {
       "role": "investigation",
@@ -75,27 +75,12 @@
       "role": "worker-private",
       "skill": "poteto-mode",
       "tier": "worker-private"
-    },
-    {
-      "role": "worker-public",
-      "skill": "poteto-mode",
-      "tier": "worker-public"
     }
   ],
   "tiers": {
     "default": "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
-    "panel": [
-      "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
-      "codex/gpt-6.1-sol reasoningEffort=medium",
-      "antigravity/gemini-4-neon thought_level=medium"
-    ],
     "ui-design": "claudeAgent/claude-opus-5-5 effort=medium fastMode=false",
     "coordinator": "coordinator",
-    "worker-public": [
-      "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh",
-      "opencode/opencode-go/subq-savant-1.4-free variant=max",
-      "opencode/opencode-go/muse-ember-1.1-free variant=max"
-    ],
     "worker-private": [
       "antigravity/gemini-4-hydrogen thought_level=medium",
       "antigravity/claude-sonnet-5-5 thought_level=medium",

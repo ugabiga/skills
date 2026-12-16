@@ -112,3 +112,12 @@ Validation: `node pstack/scripts/verify-personal.mjs` exited 0; `node --test pst
 At the user's request, replaced the per-work-kind execution roles (`feature, refactoring`, `bug-fix`, `perf-issue`, `hillclimb`, `swarm workers`, `verification`, `execution fallback`, `browser and computer`, `browser and computer fallbacks`) with two exact ordered pool roles. `worker-public` is OpenCode `opencode-go/muse-spark-1.3-contributor variant=xhigh` > `opencode-go/subq-savant-1.4-free variant=max` > `opencode-go/muse-ember-1.1-free variant=max` and runs coding, tests, verification, browser, and mobile device UI work. `worker-private` is Antigravity `gemini-4-hydrogen thought_level=medium` > Antigravity `claude-sonnet-5-5 thought_level=medium` > Codex `gpt-6-luna reasoningEffort=high` and runs computer (desktop app) work. SubQ and Ember max are the only above-xhigh exceptions; Terra, DeepSeek Flash, Neon worker routing, and Luna max were removed. Panels, Claude roles, and coordinator investigation are unchanged.
 
 The coordinator edited directly. Personal tests 58/58 passed, the structural guard passed, and the candidate sheet passed against the 2026-12-16 live catalog before it replaced the shared sheet (previous sheet kept at `~/.config/pstack/models.md.bak-20261216`). The installed plugin cache is not rewritten by this change.
+
+## 2026-12-16 align coding, panels, skills, and validation with original (0.15.51-personal.3)
+
+At the user's request:
+- Removed the fixed `worker-public` coding pool so coding has no separate fixed worker pool, matching original pstack. Kept `worker-private` for computer (desktop app) actions.
+- Changed review and design panels (`architect runners`, `arena runners`, `arena cross-judge pool`, `interrogate reviewers`) to `coordinator` so the coordinator session runs them directly.
+- Removed the 9 supplemental `t3-pstack` skills (`deslop`, `fix-ci`, `fix-merge-conflicts`, `get-pr-comments`, `make-pr-easy-to-review`, `thermo-nuclear-code-quality-review`, `thermo-nuclear-review`, `thermos`, `what-did-i-get-done`), the two thermo reviewer agents, and `LICENSE-t3-pstack`, keeping only base pstack skills and agents (`comment-sicko.md`, `poteto-agent.md`).
+- Removed `pstack/scripts/verify-personal.mjs` and `pstack/tests/personal/` in favor of upstream plugin validation.
+- Updated `pstack/models.json`, `~/.config/pstack/models.md`, `t3-sheet.mjs`, `execution-policy.md`, `session-start-context.md`, skills, playbooks, `PERSONAL.md`, and all four plugin manifests + marketplace to `0.15.51-personal.3`.

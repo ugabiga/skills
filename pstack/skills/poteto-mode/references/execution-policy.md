@@ -22,22 +22,18 @@ Dispatch independent work asynchronously and follow the returned completion inst
 
 Read `$XDG_CONFIG_HOME/pstack/models.md`, or `~/.config/pstack/models.md` when unset. `models.json` owns the role vocabulary and missing-role defaults. Entries name explicit provider/model targets and supported options, split at the first slash. Validate a candidate against the live catalog before replacing the shared sheet. Do not silently use `auto`, `inherit-parent`, or an unspecified model.
 
-Two ordered worker pools carry all execution. The first entry is primary; later entries are service-failure fallbacks in order.
+One ordered worker pool carries computer (desktop app) execution. Coding, bug fixes, swarm workers, tests, and verification have no separate fixed worker pool (following original pstack). Review and design panels (`architect runners`, `arena runners`, `arena cross-judge pool`, `interrogate reviewers`) and general investigation (`investigation`) run in the current coordinator session (`coordinator`).
 
-| Pool | Ordered targets | Work |
+| Pool / Role | Ordered targets | Work |
 | --- | --- | --- |
-| `worker-public` | OpenCode `opencode-go/muse-spark-1.3-contributor` `variant=xhigh` > `opencode-go/subq-savant-1.4-free` `variant=max` > `opencode-go/muse-ember-1.1-free` `variant=max` | Coding, bug fixes, swarm workers, test writing and runs, acceptance verification, browser actions, mobile device (emulator/simulator) UI actions |
 | `worker-private` | Antigravity `gemini-4-hydrogen` `thought_level=medium` > Antigravity `claude-sonnet-5-5` `thought_level=medium` > Codex `gpt-6-luna` `reasoningEffort=high` | Computer (desktop app) actions |
-
-| Other work | Target | Fallbacks |
-| --- | --- | --- |
-| General investigation (`investigation`) | Current coordinator model, in-thread | No automatic model switch |
+| General investigation (`investigation`) | Current coordinator model, in-thread (`coordinator`) | No automatic model switch |
+| Review and design panels (`architect runners`, `arena runners`, `arena cross-judge pool`, `interrogate reviewers`) | Current coordinator model (`coordinator`) | Coordinator-owned review and design panels |
 | Delegated explanation, architecture, prose, review, UI design | Claude `claude-opus-5-5`, `effort=medium fastMode=false` | No unconfigured family change |
-| Review and design panels | Claude Opus 5-5 medium `fastMode=false`, GPT 6.1 Sol medium, Gemini 4 Neon medium | Preserve configured independent and cross-judge steps |
 
-Calling-skill defaults such as `swarm workers` resolve to `worker-public`. Keep implementation and verification as separate task scopes; both use `worker-public`. Pool levels are fixed. Try the next target only for unavailable provider/model, quota, rate limits, or service failure. Do not skip an `opencode-go/*` fallback by assuming it shares a plan or quota; attempt each in order. A failed implementation check is a fresh fix round on the current eligible target, not grounds for silently changing model. If all targets in a pool fail, report BLOCKED. Never run duplicate accepted tasks.
+Pool levels in `worker-private` are fixed. Try the next target only for unavailable provider/model, quota, rate limits, or service failure. If all targets in the pool fail, report BLOCKED. Never run duplicate accepted tasks.
 
-Other roles retain upstream difficulty adjustment within their configured family up to xhigh; panel seats keep their configured medium by default. SubQ Savant 1.4 max and Muse Ember 1.1 max in `worker-public` are the only above-xhigh exceptions. Claude Opus always has explicit `fastMode=false`, never a `-fast` slug. Grok is excluded from all roles and fallbacks.
+Other delegated roles retain upstream difficulty adjustment within their configured family up to xhigh. No role runs above xhigh. Claude Opus always has explicit `fastMode=false`, never a `-fast` slug. Grok is excluded from all roles and fallbacks.
 
 The selected coordinator budget remains small with medium reasoning. This does not change the fixed execution levels or switch the active coordinator model. Keep entry guidance enabled. UI visual composition, layout, typography, colors, and interaction presentation use the `ui design` role.
 

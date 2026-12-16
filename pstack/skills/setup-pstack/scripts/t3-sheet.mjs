@@ -24,26 +24,13 @@
 //   fastMode=true. Ordinary difficulty adjustment may raise/lower effort up
 //   to xhigh (low, medium, high, xhigh). Reject max/ultra/ultrathink even
 //   when the catalog lists them. Grok is excluded.
-// - worker-public is the exact ordered pool for coding, tests, verification,
-//   browser, and mobile device UI work:
-//   opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh, then
-//   opencode/opencode-go/subq-savant-1.4-free variant=max, then
-//   opencode/opencode-go/muse-ember-1.1-free variant=max. Later entries are
-//   service-failure fallbacks. SubQ max and Ember max are the only
-//   above-xhigh exceptions.
+// - Coding/execution has no separate fixed worker pool (follows original pstack).
+// - Review/design panels and investigation run in the coordinator session
+//   (`coordinator` tier).
 // - worker-private is the exact ordered pool for computer (desktop) work:
 //   antigravity/gemini-4-hydrogen thought_level=medium, then
 //   antigravity/claude-sonnet-5-5 thought_level=medium, then
 //   codex/gpt-6-luna reasoningEffort=high.
-// - Review/design panel tier lists one or more of the ordered default pool:
-//   claudeAgent/claude-opus-5-5 effort=medium fastMode=false,
-//   codex/gpt-6.1-sol reasoningEffort=medium,
-//   antigravity/gemini-4-neon thought_level=medium. Panels accept those
-//   Claude/GPT/Gemini identities only; each keeps its configured medium by
-//   default with ordinary adjustments up to xhigh, Claude always with
-//   explicit fastMode=false. Reject Grok or any other requested identity,
-//   reject max/ultra/ultrathink, and preserve independent review semantics
-//   (separate tasks, no family-only rule).
 // - Every role must name an explicit target:
 //   `inherit-parent`/`auto` is rejected so routing stays explicit.
 // - A role with no line runs on its tier default, so each default is
@@ -54,8 +41,7 @@ import { fileURLToPath } from "node:url";
 
 export const INHERIT = ["inherit-parent", "auto"];
 const HOOK_VALUES = ["on", "off"];
-// Ordinary cap: no role runs above xhigh except the exact worker-public SubQ
-// and Ember max entries. Values stronger than xhigh.
+// Ordinary cap: no role runs above xhigh. Values stronger than xhigh.
 const OVER_CAP = new Set(["max", "ultra", "ultrathink"]);
 // Recognized reasoning option identifiers. thought_level counts as reasoning.
 // Other options (for example a speed preset with low/high values) are not
@@ -68,11 +54,6 @@ const REASON_RANK = ["ultrathink", "ultra", "max", "xhigh", "high", "medium", "l
 // routing; each model owns its expected driver, verified against the catalog.
 const KNOWN = {
   "claude-opus-5-5": { label: "Claude Opus 5-5", driver: "claudeAgent", reasonOption: "effort", allowed: ["low", "medium", "high", "xhigh"], needsFastModeFalse: true },
-  "gpt-6.1-sol": { label: "GPT 6.1 Sol", driver: "codex", reasonOption: "reasoningEffort", allowed: ["low", "medium", "high", "xhigh"] },
-  "gemini-4-neon": { label: "Gemini 4 Neon", driver: "antigravity", reasonOption: "thought_level", allowed: ["low", "medium", "high", "xhigh"] },
-  "opencode-go/muse-spark-1.3-contributor": { label: "Muse Spark 1.3", driver: "opencode", reasonOption: "variant", allowed: ["xhigh"] },
-  "opencode-go/subq-savant-1.4-free": { label: "SubQ Savant 1.4", driver: "opencode", reasonOption: "variant", allowed: ["max"] },
-  "opencode-go/muse-ember-1.1-free": { label: "Muse Ember 1.1", driver: "opencode", reasonOption: "variant", allowed: ["max"] },
   "gemini-4-hydrogen": { label: "Gemini 4 Hydrogen", driver: "antigravity", reasonOption: "thought_level", allowed: ["medium"] },
   "claude-sonnet-5-5": { label: "Claude Sonnet 5-5 (Antigravity)", driver: "antigravity", reasonOption: "thought_level", allowed: ["medium"] },
   "gpt-6-luna": { label: "GPT-6 Luna", driver: "codex", reasonOption: "reasoningEffort", allowed: ["high"] },
@@ -81,11 +62,6 @@ const KNOWN = {
 // Exact ordered worker pools: first entry is primary, the rest are
 // service-failure fallbacks in order. Every entry is required.
 export const POOLS = {
-  "worker-public": [
-    { target: "opencode/opencode-go/muse-spark-1.3-contributor variant=xhigh", model: "opencode-go/muse-spark-1.3-contributor", option: "variant", value: "xhigh" },
-    { target: "opencode/opencode-go/subq-savant-1.4-free variant=max", model: "opencode-go/subq-savant-1.4-free", option: "variant", value: "max" },
-    { target: "opencode/opencode-go/muse-ember-1.1-free variant=max", model: "opencode-go/muse-ember-1.1-free", option: "variant", value: "max" },
-  ],
   "worker-private": [
     { target: "antigravity/gemini-4-hydrogen thought_level=medium", model: "gemini-4-hydrogen", option: "thought_level", value: "medium" },
     { target: "antigravity/claude-sonnet-5-5 thought_level=medium", model: "claude-sonnet-5-5", option: "thought_level", value: "medium" },
@@ -94,8 +70,8 @@ export const POOLS = {
 };
 const poolOrder = (tier) => POOLS[tier].map((p) => p.target).join(" > ");
 
-// List-semantics tiers: panels and worker pools accept comma lists.
-const LIST_TIERS = new Set(["panel", ...Object.keys(POOLS)]);
+// List-semantics tiers: worker pools accept comma lists.
+const LIST_TIERS = new Set(Object.keys(POOLS));
 const FALLBACK_LIST_TIERS = new Set(Object.keys(POOLS));
 
 // Throws on a malformed entry; returns null for an inherit alias.
@@ -237,7 +213,7 @@ function checkKnown(entry, catalog, problems, exact) {
   if (exact) {
     // pool rule owns the exact value
   } else if (have !== undefined && OVER_CAP.has(String(have))) {
-    problems.push(`${at}: ${reasonId}=${String(have)} exceeds the ordinary xhigh cap (worker-public SubQ/Ember max are the only exceptions)`);
+    problems.push(`${at}: ${reasonId}=${String(have)} exceeds the ordinary xhigh cap`);
   } else if (have !== undefined && !known.allowed.includes(String(have))) {
     problems.push(`${at}: ${reasonId}=${String(have)} is not a supported ${known.label} level (use ${known.allowed.join(", ")})`);
   }
@@ -278,12 +254,6 @@ function checkRoleEntry(role, entry, catalog) {
     }
     return problems;
   }
-  if (tier === "panel") {
-    if (!["claude-opus-5-5", "gpt-6.1-sol", "gemini-4-neon"].includes(entry.model)) {
-      problems.push(`${at}: panels accept claude-opus-5-5 (fastMode=false), gpt-6.1-sol, or gemini-4-neon only; Grok and other identities are rejected`);
-    }
-    return problems;
-  }
   problems.push(`${at}: unknown tier "${tier}"`);
   return problems;
 }
@@ -296,7 +266,7 @@ function checkRole(role, texts, catalog, label) {
   const report = (message) => problems.push(`${label}: ${message}`);
   if (role.tier === "coordinator") {
     if (texts.length !== 1 || texts[0].trim() !== "coordinator") {
-      report("investigation uses coordinator, the current session model; do not select a delegated model");
+      report(`${role.role} uses coordinator, the current session model; do not select a delegated model`);
     }
     return problems;
   }
@@ -333,13 +303,6 @@ function checkRole(role, texts, catalog, label) {
   }
   if (isFallbackList && !runnable.length) {
     for (const problem of unavailableProblems) report(problem);
-  }
-  if (role.tier === "panel") {
-    if (!concrete.length) {
-      report("a panel needs one or more explicit panel targets (inherit-parent/auto does not count)");
-    } else if (!runnable.length) {
-      report("a panel needs at least one dispatchable panel target");
-    }
   }
   const pool = POOLS[role.tier];
   if (pool) {

@@ -13,17 +13,15 @@ Configure role models with flexible delegate permissions. This personal version 
 
 Call `orchestrator_capabilities` according to the execution policy. Confirm provider instances, model IDs, and supported options in the live catalog. Never invent IDs or reasoning options. No available candidate means a reported blocker, not a change of provider family.
 
-Read the existing sheet if present. Preserve unrelated settings and valid explicit user choices. New configurations default to small coordinator budget with medium reasoning. Keep pstack entry guidance enabled. Do not ask for a budget already selected in the conversation or sheet. When the user requests a different budget, offer small, medium, large, or unlimited, mapped to medium, high, xhigh, or max coordinator reasoning, using the nearest supported value under the ordinary xhigh cap (worker-public SubQ/Ember max excepted) and disclosing adjustments.
+Read the existing sheet if present. Preserve unrelated settings and valid explicit user choices. New configurations default to small coordinator budget with medium reasoning. Keep pstack entry guidance enabled. Do not ask for a budget already selected in the conversation or sheet. When the user requests a different budget, offer small, medium, large, or unlimited, mapped to medium, high, xhigh, or max coordinator reasoning, using the nearest supported value under the ordinary xhigh cap and disclosing adjustments.
 
 ## Select roles
 
 Set only `investigation` to `coordinator`, meaning the current main session and model with no child dispatch or model switch. Other roles including `how explorer`, `how explainer`, and `why investigators` keep their configured delegated targets. Use explicit Claude Opus 5-5 `effort=medium fastMode=false` targets for investigation/explanation roles. Use `<providerInstanceId>/<modelId> <optionId>=<value>` entries. Split at the first slash. Validate each ID and option against the live catalog with `t3-sheet.mjs`.
 
-Use Claude Opus 5-5 `effort=medium fastMode=false` for delegated general judgment, prose, architecture, review, and `ui design` roles. Normal workflow investigation delegates use that target without a separate user request. Always explicit `fastMode=false`; never a `-fast` slug or `fastMode=true`. Ordinary difficulty adjustment may raise or lower effort up to xhigh. Preserve existing role labels. Independent review means a separate task with the panel's configured perspectives. Confirm every target in the live catalog.
+Use Claude Opus 5-5 `effort=medium fastMode=false` for delegated general judgment, prose, architecture, review, and `ui design` roles. Always explicit `fastMode=false`; never a `-fast` slug or `fastMode=true`. Ordinary difficulty adjustment may raise or lower effort up to xhigh. Preserve existing role labels. Confirm every target in the live catalog.
 
-Review and design panels (`arena runners`, `arena cross-judge pool`, `architect runners`, `interrogate reviewers`) use the ordered heterogeneous pool Claude Opus 5-5 / GPT 6.1 Sol / Gemini 4 Neon at medium by default. Panel seats keep configured medium; ordinary adjustments up to xhigh. Reject Grok and any other requested identity.
-
-The `worker-public` role is the exact ordered list OpenCode Muse Spark 1.3 Contributor `variant=xhigh`, SubQ Savant 1.4 `variant=max`, then Muse Ember 1.1 `variant=max`. It runs coding, bug fixes, swarm workers, test writing and runs, acceptance verification, browser actions, and mobile device UI actions.
+Review and design panels (`arena runners`, `arena cross-judge pool`, `architect runners`, `interrogate reviewers`) and general `investigation` use `coordinator` (run in the current coordinator session with its active model). Coding has no separate fixed worker pool (follows original pstack).
 
 The `worker-private` role is the exact ordered list Antigravity Gemini 4 Hydrogen `thought_level=medium`, Antigravity Claude Sonnet 5-5 `thought_level=medium`, then Codex GPT-6 Luna `reasoningEffort=high`. It runs computer (desktop app) actions.
 
